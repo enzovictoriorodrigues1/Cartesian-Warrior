@@ -1,0 +1,18 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/BossToken.gd" id="1_script"]
+
+[sub_resource type="CircleShape2D" id="TokenShape"]
+radius = 15.0
+
+[node name="BossToken" type="Area2D"]
+script = ExtResource("1_script")
+collision_layer = 0
+collision_mask = 1
+
+[node name="Polygon2D" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(0, -18, 13, -9, 13, 9, 0, 18, -13, 9, -13, -9)
+color = Color(1, 0.78, 0.12, 1)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("TokenShape")

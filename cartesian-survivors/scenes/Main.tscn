@@ -1,0 +1,67 @@
+[gd_scene format=3 uid="uid://bqxuamgjb1mvk"]
+
+[ext_resource type="Script" uid="uid://d3gubtw2m2gcq" path="res://scripts/Player.gd" id="1_player"]
+[ext_resource type="Script" uid="uid://djvoshx4lcvje" path="res://scripts/CartesianGrid.gd" id="2_grid"]
+[ext_resource type="Shader" uid="uid://dqc77qcsfposr" path="res://shaders/cartesian_grid.gdshader" id="3_shader"]
+[ext_resource type="PackedScene" path="res://scenes/EnemySpawner.tscn" id="4_spawner"]
+[ext_resource type="PackedScene" path="res://scenes/UI.tscn" id="5_ui"]
+[ext_resource type="Script" uid="uid://bvko1im2e1ri" path="res://scripts/CoordinateFloorMarkers.gd" id="6_markers"]
+[ext_resource type="Script" uid="uid://bavoba36icvtc" path="res://scripts/WeaponManager.gd" id="7_wm"]
+[ext_resource type="Texture2D" uid="uid://bpybtvaun3d31" path="res://assets/Arts/P1_Static.png" id="8_tex"]
+
+[ext_resource type="Script" path="res://scripts/MapChests.gd" id="9_chests"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_grid"]
+shader = ExtResource("3_shader")
+shader_parameter/grid_size = 32.0
+shader_parameter/background_color = Color(0.97, 0.97, 0.99, 1)
+shader_parameter/grid_line_color = Color(0.85, 0.85, 0.9, 1)
+shader_parameter/axis_color = Color(0.15, 0.15, 0.15, 1)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_player"]
+size = Vector2(40, 48)
+
+[node name="Main" type="Node2D" unique_id=1206672489]
+
+[node name="BackgroundGrid" type="ColorRect" parent="." unique_id=1299424022]
+material = SubResource("ShaderMaterial_grid")
+offset_left = -3000.0
+offset_top = -2000.0
+offset_right = 3000.0
+offset_bottom = 2000.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("2_grid")
+
+[node name="CoordinateFloorMarkers" type="Node2D" parent="." unique_id=1925266264]
+script = ExtResource("6_markers")
+
+[node name="Player" type="CharacterBody2D" parent="." unique_id=660809589 groups=["player"]]
+script = ExtResource("1_player")
+
+[node name="Sprite2D" type="Sprite2D" parent="Player" unique_id=1519670450]
+texture_filter = 1
+scale = Vector2(1.8, 1.8)
+texture = ExtResource("8_tex")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Player" unique_id=1283112016]
+shape = SubResource("RectangleShape2D_player")
+
+[node name="Camera2D" type="Camera2D" parent="Player" unique_id=1019356959]
+position_smoothing_enabled = true
+position_smoothing_speed = 10.0
+
+[node name="WeaponTimer" type="Timer" parent="Player" unique_id=7413048]
+wait_time = 0.8
+autostart = true
+
+[node name="WeaponManager" type="Node2D" parent="Player" unique_id=1991457374]
+script = ExtResource("7_wm")
+
+[node name="EnemySpawner" parent="." unique_id=787399121 instance=ExtResource("4_spawner")]
+spawn_radius = 900.0
+
+[node name="GameUI" parent="." unique_id=641392068 groups=["ui"] instance=ExtResource("5_ui")]
+
+[node name="Chests" type="Node2D" parent="."]
+script = ExtResource("9_chests")

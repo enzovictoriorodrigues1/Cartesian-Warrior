@@ -1,0 +1,9 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/EnemySpawner.gd" id="1_spawner"]
+[ext_resource type="PackedScene" uid="uid://enemy_scene_uid" path="res://scenes/Enemy.tscn" id="2_enemy"]
+
+[node name="EnemySpawner" type="Node2D"]
+script = ExtResource("1_spawner")
+enemy_scene = ExtResource("2_enemy")
+spawn_radius = 1200.0

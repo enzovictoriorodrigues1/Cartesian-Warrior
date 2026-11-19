@@ -1,0 +1,332 @@
+[gd_scene load_steps=6 format=3 uid="uid://ui_scene_uid"]
+
+[ext_resource type="Script" path="res://scripts/GameUI.gd" id="1_ui"]
+[ext_resource type="Script" path="res://scripts/Minimap.gd" id="2_minimap"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hp_bg"]
+bg_color = Color(0.1, 0.1, 0.1, 0.8)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hp_fill"]
+bg_color = Color(0.8, 0.2, 0.2, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_xp_fill"]
+bg_color = Color(0.1, 0.7, 0.9, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_equip_bg"]
+bg_color = Color(0.06, 0.06, 0.08, 0.85)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="GameUI" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_ui")
+
+[node name="CanvasLayer" type="CanvasLayer" parent="."]
+
+[node name="MarginContainer" type="MarginContainer" parent="CanvasLayer"]
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 70.0
+grow_horizontal = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 15
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 15
+
+[node name="TopBackground" type="ColorRect" parent="CanvasLayer/MarginContainer"]
+layout_mode = 2
+color = Color(0.08, 0.08, 0.1, 0.9)
+
+[node name="TopBar" type="HBoxContainer" parent="CanvasLayer/MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="HBoxContainer" type="HBoxContainer" parent="CanvasLayer/MarginContainer/TopBar"]
+layout_mode = 2
+
+[node name="HPBar" type="ProgressBar" parent="CanvasLayer/MarginContainer/TopBar/HBoxContainer"]
+custom_minimum_size = Vector2(220, 26)
+layout_mode = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_hp_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_hp_fill")
+value = 100.0
+show_percentage = false
+
+[node name="Label" type="Label" parent="CanvasLayer/MarginContainer/TopBar/HBoxContainer/HPBar"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "100 / 100 HP"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="XPBar" type="ProgressBar" parent="CanvasLayer/MarginContainer/TopBar"]
+custom_minimum_size = Vector2(250, 18)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/background = SubResource("StyleBoxFlat_hp_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_xp_fill")
+show_percentage = false
+
+[node name="QuarterIndicator" type="Label" parent="CanvasLayer/MarginContainer/TopBar"]
+custom_minimum_size = Vector2(440, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 2
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.75, 0.9, 1, 1)
+text = "Q1 — Funções  •  Locked: Q2 — Limites, Q3 — Derivadas, Q4 — Integrais"
+
+[node name="LevelLabel" type="Label" parent="CanvasLayer/MarginContainer/TopBar"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.2, 1)
+text = "Nível: 1"
+
+[node name="TimeLabel" type="Label" parent="CanvasLayer/MarginContainer/TopBar"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+text = "Tempo: 00:00"
+
+[node name="KillLabel" type="Label" parent="CanvasLayer/MarginContainer/TopBar"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.4, 0.4, 1)
+text = "Eliminações: 0"
+
+[node name="Minimap" type="Control" parent="CanvasLayer"]
+layout_mode = 3
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -278.0
+offset_top = 82.0
+offset_right = -18.0
+offset_bottom = 262.0
+custom_minimum_size = Vector2(260, 180)
+script = ExtResource("2_minimap")
+
+[node name="EquipmentPanel" type="PanelContainer" parent="CanvasLayer"]
+offset_left = 20.0
+offset_top = 80.0
+offset_right = 320.0
+offset_bottom = 180.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_equip_bg")
+
+[node name="Margin" type="MarginContainer" parent="CanvasLayer/EquipmentPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 8
+
+[node name="VBox" type="VBoxContainer" parent="CanvasLayer/EquipmentPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="WeaponsLabel" type="Label" parent="CanvasLayer/EquipmentPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.7, 0.75, 1)
+theme_override_font_sizes/font_size = 11
+text = "ARMAS ATIVAS:"
+
+[node name="WeaponsRow" type="HBoxContainer" parent="CanvasLayer/EquipmentPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PassivesLabel" type="Label" parent="CanvasLayer/EquipmentPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.7, 0.75, 1)
+theme_override_font_sizes/font_size = 11
+text = "UPGRADES PASSIVOS:"
+
+[node name="PassivesRow" type="HBoxContainer" parent="CanvasLayer/EquipmentPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="LevelUpPanel" type="Control" parent="CanvasLayer"]
+process_mode = 2
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ColorRect" type="ColorRect" parent="CanvasLayer/LevelUpPanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.04, 0.04, 0.05, 0.88)
+
+[node name="CenterContainer" type="CenterContainer" parent="CanvasLayer/LevelUpPanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ContentBox" type="VBoxContainer" parent="CanvasLayer/LevelUpPanel/CenterContainer"]
+layout_mode = 2
+theme_override_constants/separation = 25
+
+[node name="Title" type="Label" parent="CanvasLayer/LevelUpPanel/CenterContainer/ContentBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 20
+text = "✨ EVOLUÇÃO CARTESIANA - ESCOLHA UMA MELHORIA ✨"
+horizontal_alignment = 1
+
+[node name="UpgradeContainer" type="VBoxContainer" parent="CanvasLayer/LevelUpPanel/CenterContainer/ContentBox"]
+layout_mode = 2
+theme_override_constants/separation = 15
+
+
+[node name="PausePanel" type="Control" parent="CanvasLayer"]
+process_mode = 3
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PauseOverlay" type="ColorRect" parent="CanvasLayer/PausePanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.02, 0.03, 0.82)
+
+[node name="PauseCenter" type="CenterContainer" parent="CanvasLayer/PausePanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PauseBox" type="VBoxContainer" parent="CanvasLayer/PausePanel/PauseCenter"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="PauseTitle" type="Label" parent="CanvasLayer/PausePanel/PauseCenter/PauseBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 34
+text = "JOGO PAUSADO"
+horizontal_alignment = 1
+
+[node name="ResumeButton" type="Button" parent="CanvasLayer/PausePanel/PauseCenter/PauseBox"]
+custom_minimum_size = Vector2(280, 52)
+layout_mode = 2
+text = "Continuar (Esc)"
+
+[node name="PauseRestartButton" type="Button" parent="CanvasLayer/PausePanel/PauseCenter/PauseBox"]
+custom_minimum_size = Vector2(280, 52)
+layout_mode = 2
+text = "Reiniciar partida"
+
+[node name="PauseMenuButton" type="Button" parent="CanvasLayer/PausePanel/PauseCenter/PauseBox"]
+custom_minimum_size = Vector2(280, 52)
+layout_mode = 2
+text = "Menu principal"
+
+[node name="GameOverPanel" type="Control" parent="CanvasLayer"]
+process_mode = 2
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="DarkOverlay" type="ColorRect" parent="CanvasLayer/GameOverPanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.03, 0.03, 0.04, 0.94)
+
+[node name="CenterContainer" type="CenterContainer" parent="CanvasLayer/GameOverPanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="GameOverBox" type="VBoxContainer" parent="CanvasLayer/GameOverPanel/CenterContainer"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="GameOverTitle" type="Label" parent="CanvasLayer/GameOverPanel/CenterContainer/GameOverBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.2, 0.2, 1)
+theme_override_font_sizes/font_size = 36
+text = "💀 FIM DE JOGO 💀"
+horizontal_alignment = 1
+
+[node name="StatsLabel" type="Label" parent="CanvasLayer/GameOverPanel/CenterContainer/GameOverBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.85, 0.9, 1)
+theme_override_font_sizes/font_size = 18
+text = "Tempo Sobrevivido: 00:00 | Eliminações: 0"
+horizontal_alignment = 1
+
+[node name="CoordStatsLabel" type="Label" parent="CanvasLayer/GameOverPanel/CenterContainer/GameOverBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.65, 0.7, 1)
+theme_override_font_sizes/font_size = 15
+text = "Última Coordenada: (0, 0)"
+horizontal_alignment = 1
+
+[node name="ButtonContainer" type="HBoxContainer" parent="CanvasLayer/GameOverPanel/CenterContainer/GameOverBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 20
+
+[node name="RestartButton" type="Button" parent="CanvasLayer/GameOverPanel/CenterContainer/GameOverBox/ButtonContainer"]
+custom_minimum_size = Vector2(240, 55)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "🔄 JOGAR NOVAMENTE"
+
+[node name="MenuButton" type="Button" parent="CanvasLayer/GameOverPanel/CenterContainer/GameOverBox/ButtonContainer"]
+custom_minimum_size = Vector2(220, 55)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+text = "🏠 MENU PRINCIPAL"

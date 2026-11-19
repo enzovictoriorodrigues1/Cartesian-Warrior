@@ -1,0 +1,29 @@
+[gd_scene load_steps=4 format=3 uid="uid://enemy_scene_uid"]
+
+[ext_resource type="Script" path="res://scripts/Enemy.gd" id="1_enemy_script"]
+
+[ext_resource type="Texture2D" path="res://assets/Arts/inimigos.png" id="2_art"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_enemy"]
+resource_local_to_scene = true
+radius = 22.0
+
+[node name="Enemy" type="CharacterBody2D" groups=["enemies"]]
+collision_mask = 0
+script = ExtResource("1_enemy_script")
+
+[node name="Art" type="Sprite2D" parent="."]
+texture_filter = 1
+texture = ExtResource("2_art")
+hframes = 2
+vframes = 11
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_enemy")
+
+[node name="ContactArea" type="Area2D" parent="."]
+collision_layer = 0
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ContactArea"]
+shape = SubResource("CircleShape2D_enemy")
