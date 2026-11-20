@@ -1,6 +1,6 @@
 extends Area2D
 
-var speed: float = 450.0
+var speed: float = BalanceConfig.projectile_speed
 var damage: float = 20.0
 var damage_multiplier: Callable
 var remaining_hits: int = 1

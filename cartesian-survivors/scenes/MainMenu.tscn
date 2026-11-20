@@ -1,11 +1,19 @@
-[gd_scene load_steps=7 format=3 uid="uid://main_menu_scene_uid"]
+[gd_scene load_steps=9 format=3 uid="uid://main_menu_scene_uid"]
 
 [ext_resource type="Script" path="res://scripts/MainMenu.gd" id="1_menu"]
 [ext_resource type="Texture2D" path="res://assets/Arts/P1_Static.png" id="2_p1_tex"]
 [ext_resource type="Texture2D" path="res://assets/Arts/P2_Static.png" id="3_p2_tex"]
+[ext_resource type="Shader" path="res://shaders/cartesian_grid.gdshader" id="4_grid"]
+
+[sub_resource type="ShaderMaterial" id="GridMaterial_menu"]
+shader = ExtResource("4_grid")
+shader_parameter/grid_size = 32.0
+shader_parameter/background_color = Color(0.035, 0.055, 0.095, 1)
+shader_parameter/grid_line_color = Color(0.12, 0.17, 0.25, 1)
+shader_parameter/axis_color = Color(0.35, 0.65, 0.9, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bg"]
-bg_color = Color(0.05, 0.05, 0.07, 1)
+bg_color = Color(0.05, 0.05, 0.07, 0)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card_p1"]
 bg_color = Color(0.09, 0.09, 0.12, 0.95)
@@ -39,6 +47,15 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_menu")
+
+[node name="BackgroundGrid" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+material = SubResource("GridMaterial_menu")
 
 [node name="Background" type="Panel" parent="."]
 layout_mode = 1
@@ -180,9 +197,3 @@ custom_minimum_size = Vector2(280, 58)
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "⚔️ INICIAR PARTIDA ⚔️"
-
-[node name="FullscreenBtn" type="Button" parent="MarginContainer/VBoxContainer/ButtonBox"]
-custom_minimum_size = Vector2(230, 58)
-layout_mode = 2
-theme_override_font_sizes/font_size = 16
-text = "🖥️ TELA CHEIA (F11)"

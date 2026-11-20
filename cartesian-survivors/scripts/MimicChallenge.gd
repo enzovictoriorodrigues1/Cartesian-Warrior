@@ -176,6 +176,10 @@ func _submit(text: String) -> void:
 	answered = true
 	was_correct = solutions.has(value.to_int())
 	if was_correct:
+		var shop := MetaShop.new()
+		shop.load_data()
+		shop.grant_knowledge()
+		shop.free()
 		if is_instance_valid(manager):
 			manager.grant_mimic_boost()
 			feedback.text = "Resposta certa! Seus poderes estão ×10 por 30 segundos."

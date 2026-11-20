@@ -1,6 +1,6 @@
 extends Control
 
-const WORLD_HALF_SIZE: Vector2 = Vector2(3000.0, 2000.0)
+const WORLD_HALF_SIZE: Vector2 = Vector2(3500.0, 2500.0)
 const MAP_SIZE: Vector2 = Vector2(260.0, 180.0)
 const MAP_MARGIN: float = 18.0
 
@@ -13,12 +13,37 @@ func _ready() -> void:
 	custom_minimum_size = MAP_SIZE
 	z_index = 100
 	visible = true
+	var quarter_label: Label
+	quarter_label = Label.new()
+	quarter_label.name = "QuarterLabel"
+	quarter_label.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	quarter_label.add_theme_font_size_override("font_size", 12)
+	add_child(quarter_label)
+
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	queue_redraw()
 
 func _process(_delta: float) -> void:
 	queue_redraw()
+	if has_node("/root/QuarterManager"):
+		var qm = get_node("/root/QuarterManager")
+		var players = get_tree().get_nodes_in_group("player")
+		if players.size() > 0:
+			var q = qm.get_current_quarter_index(players[0].global_position)
+			var q_name = qm.QUARTERS[q]
+			if not qm.is_quarter_unlocked(q):
+				$QuarterLabel.text = q_name + " (LOCKED)"
+				$QuarterLabel.add_theme_color_override("font_color", Color(1, 0.3, 0.3))
+			else:
+				$QuarterLabel.text = q_name
+				$QuarterLabel.add_theme_color_override("font_color", Color(1, 1, 1))
+	if has_node("/root/QuarterManager"):
+		var qm = get_node("/root/QuarterManager")
+		var players = get_tree().get_nodes_in_group("player")
+		if players.size() > 0:
+			var q = qm.get_quarter_index_at(players[0].global_position)
+			$QuarterLabel.text = qm.QUARTERS[q]
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, MAP_SIZE), Color(0.025, 0.035, 0.05, 0.84), true)

@@ -36,7 +36,13 @@ script = ExtResource("2_grid")
 [node name="CoordinateFloorMarkers" type="Node2D" parent="." unique_id=1925266264]
 script = ExtResource("6_markers")
 
+[ext_resource type="Script" path="res://scripts/QuarterBarrier.gd" id="quarter_barrier"]
+
+[node name="QuarterBarrier" type="Node2D" parent="."]
+script = ExtResource("quarter_barrier")
+
 [node name="Player" type="CharacterBody2D" parent="." unique_id=660809589 groups=["player"]]
+position = Vector2(1750, -1250)
 script = ExtResource("1_player")
 
 [node name="Sprite2D" type="Sprite2D" parent="Player" unique_id=1519670450]

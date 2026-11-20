@@ -4,9 +4,8 @@ extends Node2D
 @export var enemy_scene: PackedScene
 @export var spawn_radius: float = 900.0
 @export var despawn_radius: float = 1800.0
-@export var miniboss_interval: float = 180.0
-@export var boss_interval: float = 300.0
-@export var max_active_enemies: int = 45
+# Ajuste estes valores em scripts/BalanceConfig.gd
+
 
 var elapsed_time: float = 0.0
 var spawn_timer: float = 0.0
@@ -16,8 +15,8 @@ var miniboss_index := 0
 var boss_index := 0
 
 func _ready() -> void:
-	next_miniboss_time = miniboss_interval
-	next_boss_time = boss_interval
+	next_miniboss_time = BalanceConfig.miniboss_interval
+	next_boss_time = BalanceConfig.boss_interval
 	if not is_instance_valid(player):
 		player = get_node_or_null("../Player") as CharacterBody2D
 	if not enemy_scene:
@@ -34,11 +33,11 @@ func _process(delta: float) -> void:
 	spawn_timer += delta
 	if elapsed_time >= next_boss_time and get_tree().get_nodes_in_group("bosses").is_empty():
 		_spawn_boss()
-		next_boss_time = elapsed_time + boss_interval
+		next_boss_time = elapsed_time + BalanceConfig.boss_interval
 	if elapsed_time >= next_miniboss_time and get_tree().get_nodes_in_group("minibosses").is_empty():
 		_spawn_miniboss()
-		next_miniboss_time = elapsed_time + miniboss_interval
-	var interval := maxf(0.35, 1.2 - (elapsed_time / 60.0 * 0.12))
+		next_miniboss_time = elapsed_time + BalanceConfig.miniboss_interval
+	var interval := maxf(BalanceConfig.spawn_interval_min, BalanceConfig.spawn_interval_start - (elapsed_time / 60.0 * BalanceConfig.spawn_interval_reduction_per_minute))
 	if spawn_timer >= interval:
 		spawn_timer = 0.0
 		spawn_spawn_wave()
@@ -105,9 +104,9 @@ func _spawn_enemy(variant: String, miniboss: bool = false, boss: bool = false) -
 func spawn_spawn_wave() -> void:
 	if not enemy_scene or not is_instance_valid(player): return
 	var active_count := get_tree().get_nodes_in_group("enemies").size()
-	var available := max_active_enemies - active_count
+	var available := BalanceConfig.max_active_enemies - active_count
 	if available <= 0: return
-	var count := mini(available, clampi(1 + int(elapsed_time / 40.0), 1, 5))
+	var count := mini(available, clampi(1 + int(elapsed_time / BalanceConfig.spawn_wave_growth_seconds), 1, BalanceConfig.spawn_wave_max_count))
 	for i in range(count):
 		_spawn_enemy(_random_variant())
 

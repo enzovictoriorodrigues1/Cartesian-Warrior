@@ -36,6 +36,7 @@ func _ready() -> void:
 
 	add_to_group("player")
 	_apply_selected_character()
+	_apply_meta_upgrades()
 	
 	current_hp = max_hp
 	hp_changed.emit(current_hp, max_hp)
@@ -57,6 +58,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			target_zoom = clamp(target_zoom + 0.1, 1.0, 2.5)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			target_zoom = clamp(target_zoom - 0.1, 1.0, 2.5)
+
+func _apply_meta_upgrades() -> void:
+	var shop := MetaShop.new()
+	shop.load_data()
+	max_hp *= 1.0 + float(shop.upgrades.get("max_hp", 0)) * 0.08
+	move_speed *= 1.0 + float(shop.upgrades.get("speed", 0)) * 0.04
+	collection_radius += float(shop.upgrades.get("magnet", 0)) * 24.0
+	hp_regen = BalanceConfig.player_hp_regen
+	shop.free()
 
 func _apply_selected_character() -> void:
 	var char_id = "p1"
@@ -114,7 +124,7 @@ func _shoot() -> void:
 		if weapon_manager:
 			proj.damage = weapon_manager.get_pencil_base_damage()
 			proj.damage_multiplier = weapon_manager.get_power_multiplier
-			proj.remaining_hits = 1 + floori(float(weapon_manager.get_weapon_level("pencil")) / 3.0)
+			proj.remaining_hits = BalanceConfig.projectile_hits_base + floori(float(weapon_manager.get_weapon_level("pencil")) / 3.0) * BalanceConfig.projectile_hits_per_three_levels + BalanceConfig.projectile_quantity_bonus
 	proj.global_position = global_position + dir * 32.0
 	if weapon_manager and weapon_manager.get_weapon_level("pencil") >= 8 and not weapon_manager.pencil_trajectory.is_empty() and "trajectory_points" in proj:
 		proj.trajectory_points = weapon_manager.pencil_trajectory.duplicate()
@@ -133,8 +143,24 @@ func _physics_process(delta: float) -> void:
 
 	input_vector = input_vector.normalized()
 	var bonus_speed: float = weapon_manager.get_movement_bonus() if weapon_manager else 0.0
-	velocity = input_vector * (move_speed + bonus_speed)
+	velocity = input_vector * (move_speed * BalanceConfig.player_move_speed_multiplier + bonus_speed)
+	
+	if is_instance_valid(QuarterManager):
+		var qm = QuarterManager
+		var step := velocity * delta
+		var x_target := position + Vector2(step.x, 0.0)
+		var y_target := position + Vector2(0.0, step.y)
+		if step.x != 0.0 and not qm.is_quarter_unlocked(qm.get_quarter_index_at(x_target)):
+			velocity.x = 0.0
+		if step.y != 0.0 and not qm.is_quarter_unlocked(qm.get_quarter_index_at(y_target)):
+			velocity.y = 0.0
+
 	move_and_slide()
+	# World boundaries
+	var world_half = Vector2(3500.0, 2500.0)
+	position.x = clamp(position.x, -world_half.x, world_half.x)
+	position.y = clamp(position.y, -world_half.y, world_half.y)
+
 	
 	if camera:
 		camera.zoom = camera.zoom.lerp(Vector2(target_zoom, target_zoom), delta * 10.0)
@@ -156,6 +182,7 @@ func _physics_process(delta: float) -> void:
 			if static_tex: sprite.texture = static_tex
 			sprite.scale = Vector2(1.8, 1.8)
 	
+	hp_regen = BalanceConfig.player_hp_regen
 	if hp_regen > 0 and current_hp < max_hp:
 		heal(hp_regen * delta)
 

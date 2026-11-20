@@ -79,14 +79,20 @@ func _apply_variant_look_and_stats() -> void:
 		data = BOSS_STATS.get(variant, BOSS_STATS["dodecagon"])
 	elif is_miniboss:
 		data = MINIBOSS_STATS.get(variant, MINIBOSS_STATS["nonagon"])
-	move_speed = float(data["speed"])
+	move_speed = float(data["speed"]) * BalanceConfig.enemy_speed_multiplier
 	health = float(data["health"])
-	contact_damage = float(data["damage"])
+	contact_damage = float(data["damage"]) * BalanceConfig.enemy_contact_damage_multiplier
+	if is_miniboss:
+		health *= BalanceConfig.miniboss_health_multiplier
+	elif is_boss:
+		health *= BalanceConfig.boss_health_multiplier
+	else:
+		health *= BalanceConfig.enemy_health_multiplier
 	var ui := get_tree().get_first_node_in_group("ui")
 	if not is_miniboss and not is_boss and ui and "survival_time" in ui:
 		var time_mins: float = ui.survival_time / 60.0
-		health *= 1.0 + time_mins * 0.45
-		contact_damage *= 1.0 + time_mins * 0.25
+		health *= 1.0 + time_mins * BalanceConfig.regular_health_growth_per_minute
+		contact_damage *= 1.0 + time_mins * BalanceConfig.regular_damage_growth_per_minute
 	max_health = health
 	var radius := float(data["radius"])
 	var collider := $CollisionShape2D.shape as CircleShape2D
@@ -161,8 +167,8 @@ func _process_elite_attack(delta: float, target_direction: Vector2) -> void:
 
 func _dash_speed() -> float:
 	if phase_two:
-		return 570.0
-	return 455.0 if is_boss else 360.0
+		return 570.0 * BalanceConfig.elite_dash_speed_multiplier
+	return (455.0 if is_boss else 360.0) * BalanceConfig.elite_dash_speed_multiplier
 
 func _dash_duration() -> float:
 	return 0.62 if is_boss else 0.45
@@ -183,14 +189,14 @@ func _die_deferred() -> void:
 	var drop_parent := get_parent()
 	var death_position := global_position
 	if gem_scene and drop_parent:
-		var gem_count := 9 if is_boss else (4 if is_miniboss else 1)
+		var gem_count: int = BalanceConfig.boss_xp_gems if is_boss else (BalanceConfig.miniboss_xp_gems if is_miniboss else BalanceConfig.common_xp_gems)
 		for i in range(gem_count):
 			var gem := gem_scene.instantiate() as Node2D
 			if gem:
 				drop_parent.add_child(gem)
 				var offset := Vector2.ZERO if gem_count == 1 else Vector2.from_angle(TAU * float(i) / float(gem_count)) * 26.0
 				gem.global_position = death_position + offset
-	if math_pickup_scene and drop_parent and not bool(get_meta("suppress_math_pickup_drop", false)) and randf() < 0.03:
+	if math_pickup_scene and drop_parent and not bool(get_meta("suppress_math_pickup_drop", false)) and randf() < BalanceConfig.math_pickup_drop_chance:
 		var pickup := math_pickup_scene.instantiate() as Area2D
 		if pickup:
 			var effects: Array[String] = ["heal", "xp", "clear"]
@@ -209,6 +215,7 @@ func _die_deferred() -> void:
 		QuarterManager.unlock_next_quarter()
 	elif is_miniboss:
 		QuarterManager.add_miniboss_kill()
+		QuarterManager.unlock_next_quarter()
 		var chest_manager := get_tree().get_first_node_in_group("map_chest_manager")
 		if chest_manager and chest_manager.has_method("spawn_miniboss_chest"):
 			chest_manager.spawn_miniboss_chest(death_position)

@@ -36,5 +36,5 @@ func get_hud_text(position: Vector2) -> String:
 	var locked: Array[String] = []
 	for index in range(QUARTERS.size()):
 		if not is_quarter_unlocked(index): locked.append(QUARTERS[index])
-	var current_state := QUARTERS[current] if is_quarter_unlocked(current) else "%s (LOCKED)" % QUARTERS[current]
+	var current_state: String = QUARTERS[current] if is_quarter_unlocked(current) else "%s (LOCKED)" % QUARTERS[current]
 	return "%s  •  Locked: %s" % [current_state, ", ".join(locked) if not locked.is_empty() else "None"]
