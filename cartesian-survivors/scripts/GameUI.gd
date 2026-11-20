@@ -314,6 +314,8 @@ func grant_station_skill_point() -> void:
 func show_level_up_choices(title: String = "Evolução cartesiana! Escolha uma melhoria") -> void:
 	get_tree().paused = true
 	upgrade_title.text = title
+	upgrade_title.add_theme_font_size_override("font_size", 30)
+	upgrade_title.add_theme_color_override("font_color", Color("#f4d77a"))
 	if level_up_panel:
 		level_up_panel.show()
 	
@@ -344,7 +346,26 @@ func show_level_up_choices(title: String = "Evolução cartesiana! Escolha uma m
 		for opt in selected:
 			var btn = Button.new()
 			btn.text = opt.title + "\n" + opt.desc
-			btn.custom_minimum_size = Vector2(520, 65)
+			btn.custom_minimum_size = Vector2(620, 96)
+			btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			btn.add_theme_constant_override("h_separation", 18)
+			btn.add_theme_font_size_override("font_size", 16)
+			btn.add_theme_color_override("font_color", Color("#f4f6fb"))
+			btn.add_theme_color_override("font_hover_color", Color("#ffffff"))
+			var card_style := StyleBoxFlat.new()
+			card_style.bg_color = Color("#18263b")
+			card_style.border_color = Color("#4d7192")
+			card_style.set_border_width_all(2)
+			card_style.set_corner_radius_all(10)
+			card_style.content_margin_left = 20
+			card_style.content_margin_right = 20
+			card_style.content_margin_top = 12
+			card_style.content_margin_bottom = 12
+			btn.add_theme_stylebox_override("normal", card_style)
+			var hover_style := card_style.duplicate()
+			hover_style.bg_color = Color("#263c58")
+			hover_style.border_color = Color("#f4d77a")
+			btn.add_theme_stylebox_override("hover", hover_style)
 			var opt_id: String = opt.id
 			btn.icon = ability_icons.get(opt_id)
 			btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST

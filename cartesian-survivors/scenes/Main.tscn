@@ -10,6 +10,7 @@
 [ext_resource type="Texture2D" uid="uid://bpybtvaun3d31" path="res://assets/Arts/P1_Static.png" id="8_tex"]
 
 [ext_resource type="Script" path="res://scripts/MapChests.gd" id="9_chests"]
+[ext_resource type="Script" path="res://scripts/QuarterBarrier.gd" id="quarter_barrier"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_grid"]
 shader = ExtResource("3_shader")
@@ -35,8 +36,6 @@ script = ExtResource("2_grid")
 
 [node name="CoordinateFloorMarkers" type="Node2D" parent="." unique_id=1925266264]
 script = ExtResource("6_markers")
-
-[ext_resource type="Script" path="res://scripts/QuarterBarrier.gd" id="quarter_barrier"]
 
 [node name="QuarterBarrier" type="Node2D" parent="."]
 script = ExtResource("quarter_barrier")
