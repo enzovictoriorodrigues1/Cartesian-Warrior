@@ -82,6 +82,9 @@ func get_weapon_level(id: String) -> int:
 func get_passive_level(id: String) -> int:
 	return int(active_passives.get(id, 0))
 
+func can_offer_pi_constant() -> bool:
+	return get_weapon_level("compass") > 0 or get_weapon_level("protractor") > 0
+
 func get_power_multiplier() -> float:
 	return 10.0 if mimic_boost_remaining > 0.0 else 1.0
 

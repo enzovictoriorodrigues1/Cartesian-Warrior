@@ -12,15 +12,5 @@ const CHARACTERS = {
 		"hp": 100.0,
 		"speed": 320.0,
 		"collection_radius": 140.0
-	},
-	"p2": {
-		"name": "Descartes (P2)",
-		"title": "O Geômetra Analítico",
-		"desc": "Mais veloz e com maior raio de coleta. Começa com o Compasso.",
-		"texture_path": "res://assets/Arts/P2_Static.png",
-		"starting_weapon": "compass",
-		"hp": 85.0,
-		"speed": 360.0,
-		"collection_radius": 180.0
 	}
 }

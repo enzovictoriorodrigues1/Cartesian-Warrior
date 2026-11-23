@@ -6,6 +6,8 @@ class_name GameUI extends Control
 @onready var level_label: Label = $CanvasLayer/MarginContainer/TopBar/LevelLabel
 @onready var time_label: Label = $CanvasLayer/MarginContainer/TopBar/TimeLabel
 @onready var quarter_label: Label = $CanvasLayer/MarginContainer/TopBar/QuarterIndicator
+@onready var objective_title: Label = $CanvasLayer/ObjectivePanel/Margin/VBox/Title
+@onready var objective_text: Label = $CanvasLayer/ObjectivePanel/Margin/VBox/Text
 @onready var kill_label: Label = $CanvasLayer/MarginContainer/TopBar/KillLabel
 @onready var minimap: Control = $CanvasLayer/Minimap
 
@@ -25,6 +27,10 @@ class_name GameUI extends Control
 @onready var coord_stats_label: Label = $CanvasLayer/GameOverPanel/CenterContainer/GameOverBox/CoordStatsLabel
 @onready var restart_button: Button = $CanvasLayer/GameOverPanel/CenterContainer/GameOverBox/ButtonContainer/RestartButton
 @onready var menu_button: Button = $CanvasLayer/GameOverPanel/CenterContainer/GameOverBox/ButtonContainer/MenuButton
+@onready var victory_panel: Control = $CanvasLayer/VictoryPanel
+@onready var victory_stats_label: Label = $CanvasLayer/VictoryPanel/CenterContainer/VictoryBox/StatsLabel
+@onready var victory_continue_button: Button = $CanvasLayer/VictoryPanel/CenterContainer/VictoryBox/ButtonContainer/ContinueButton
+@onready var victory_menu_button: Button = $CanvasLayer/VictoryPanel/CenterContainer/VictoryBox/ButtonContainer/MenuButton
 
 var player: CharacterBody2D
 var survival_time: float = 0.0
@@ -81,6 +87,14 @@ func _ready() -> void:
 		level_up_panel.hide()
 	if game_over_panel:
 		game_over_panel.hide()
+	if victory_panel:
+		victory_panel.hide()
+	if victory_continue_button:
+		victory_continue_button.pressed.connect(continue_after_victory)
+	if victory_menu_button:
+		victory_menu_button.pressed.connect(_on_menu_pressed)
+	if not QuarterManager.game_completed.is_connected(show_victory):
+		QuarterManager.game_completed.connect(show_victory)
 	_create_trajectory_ui()
 	mimic_challenge = MIMIC_CHALLENGE.new()
 	$CanvasLayer.add_child(mimic_challenge)
@@ -181,6 +195,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 		if game_over_panel and game_over_panel.visible:
 			return
+		if victory_panel and victory_panel.visible:
+			return
 		if level_up_panel and level_up_panel.visible:
 			return
 		_toggle_pause()
@@ -200,6 +216,10 @@ func _resume_game() -> void:
 func _process(delta: float) -> void:
 	if quarter_label and player:
 		quarter_label.text = QuarterManager.get_hud_text(player.global_position)
+	if objective_title:
+		objective_title.text = QuarterManager.get_objective_title()
+	if objective_text:
+		objective_text.text = QuarterManager.get_objective_text()
 	if is_instance_valid(mimic_buff_badge) and player:
 		var manager := player.get_node_or_null("WeaponManager") as WeaponManager
 		if manager:
@@ -262,7 +282,10 @@ func update_equipment_display() -> void:
 		_create_ability_badge(passives_row, "nutrition", nutrition_upgrades, Color("#d9b226"))
 
 func _create_ability_badge(parent: HBoxContainer, id: String, level: int, tint: Color) -> void:
-	_create_slot_badge(parent, ability_icons.get(id), "Nv.%d" % level, tint, ABILITY_NAMES.get(id, id))
+	var detail := "Nv.%d" % level
+	if id == "pi_constant":
+		detail = "Nv.%d · +%dR" % [level, level * WeaponManager.PI_RADIUS_PER_LEVEL]
+	_create_slot_badge(parent, ability_icons.get(id), detail, tint, ABILITY_NAMES.get(id, id))
 
 func _create_slot_badge(parent: HBoxContainer, icon: Texture2D, detail: String, border_color: Color, hint: String) -> Label:
 	var panel = PanelContainer.new()
@@ -308,7 +331,8 @@ func _create_slot_badge(parent: HBoxContainer, icon: Texture2D, detail: String, 
 func grant_skill_point() -> void:
 	show_level_up_choices("Baú aberto! Escolha uma habilidade")
 
-func grant_station_skill_point() -> void:
+func grant_station_skill_point(quarter_index: int) -> void:
+	QuarterManager.mark_equation_solved(quarter_index)
 	show_level_up_choices("Desafio resolvido! Escolha uma habilidade")
 
 func show_level_up_choices(title: String = "Evolução cartesiana! Escolha uma melhoria") -> void:
@@ -338,6 +362,8 @@ func show_level_up_choices(title: String = "Evolução cartesiana! Escolha uma m
 		var manager := player.get_node_or_null("WeaponManager") as WeaponManager if player else null
 		if manager:
 			pool = pool.filter(func(option):
+				if option.id == "pi_constant" and not manager.can_offer_pi_constant():
+					return false
 				return manager.get_weapon_level(option.id) < WeaponManager.EVOLVED_LEVEL and manager.get_passive_level(option.id) < 5
 			)
 		pool.shuffle()
@@ -420,6 +446,8 @@ func add_kill() -> void:
 
 func _on_player_died() -> void:
 	get_tree().paused = true
+	if victory_panel:
+		victory_panel.hide()
 	if game_over_panel:
 		game_over_panel.show()
 		
@@ -430,6 +458,23 @@ func _on_player_died() -> void:
 		stats_label.text = "Tempo Sobrevivido: %02d:%02d | Inimigos Eliminados: %d | Nível: %d" % [mins, secs, kill_count, lvl]
 	if coord_stats_label:
 		coord_stats_label.text = "Última Coordenada Cartesiana: (%d, %d)" % [last_coord.x, last_coord.y]
+
+func show_victory() -> void:
+	if game_over_panel and game_over_panel.visible:
+		return
+	get_tree().paused = true
+	if victory_panel:
+		victory_panel.show()
+	if victory_stats_label:
+		var mins: int = int(survival_time / 60.0)
+		var secs: int = int(fmod(survival_time, 60.0))
+		var lvl: int = player.level if player else 1
+		victory_stats_label.text = "Tempo: %02d:%02d  •  Eliminações: %d  •  Nível: %d" % [mins, secs, kill_count, lvl]
+
+func continue_after_victory() -> void:
+	if victory_panel:
+		victory_panel.hide()
+	get_tree().paused = false
 
 func _on_restart_pressed() -> void:
 	get_tree().paused = false

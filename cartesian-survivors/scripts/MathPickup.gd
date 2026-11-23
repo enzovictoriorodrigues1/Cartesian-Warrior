@@ -36,6 +36,9 @@ func _on_body_entered(body: Node2D) -> void:
 		"clear":
 			for enemy in get_tree().get_nodes_in_group("enemies"):
 				if enemy != body and enemy.has_method("take_damage"):
-					enemy.set_meta("suppress_math_pickup_drop", true)
-					enemy.take_damage(1000000.0)
+					if enemy.is_in_group("bosses") and "health" in enemy:
+						enemy.take_damage(float(enemy.health) * 0.25)
+					else:
+						enemy.set_meta("suppress_math_pickup_drop", true)
+						enemy.take_damage(1000000.0)
 	queue_free()

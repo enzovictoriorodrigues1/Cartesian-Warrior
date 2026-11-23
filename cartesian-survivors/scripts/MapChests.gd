@@ -11,6 +11,12 @@ const STATION_POSITIONS := {
 	"progression": Vector2(790, 840),
 	"system": Vector2(-1050, -920),
 }
+const STATION_QUARTERS := {
+	"coordinates": 0,
+	"system": 1,
+	"pythagoras": 2,
+	"progression": 3,
+}
 
 var rng := RandomNumberGenerator.new()
 var prompt: Label
@@ -22,6 +28,7 @@ func _ready() -> void:
 	for kind in STATION_POSITIONS:
 		var station := _place_interaction(STATION_TEXTURE, STATION_POSITIONS[kind], "math_stations")
 		station.set_meta("challenge_kind", kind)
+		station.set_meta("quarter_index", STATION_QUARTERS[kind])
 
 	prompt = Label.new()
 	prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -85,8 +92,8 @@ func _open_nearest() -> bool:
 	target.remove_from_group("map_interactables")
 	prompt.hide()
 	if target.is_in_group("math_stations"):
-		target.remove_from_group("math_stations")
-		ui.mimic_challenge.start_station(target.get_meta("challenge_kind"), target, ui.grant_station_skill_point)
+		var quarter_index := int(target.get_meta("quarter_index"))
+		ui.mimic_challenge.start_station(target.get_meta("challenge_kind"), target, ui.grant_station_skill_point.bind(quarter_index))
 	else:
 		target.remove_from_group("chests")
 		if rng.randi_range(1, 5) == 1:

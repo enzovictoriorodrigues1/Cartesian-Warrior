@@ -30,6 +30,7 @@ signal leveled_up(new_level: int)
 signal player_died
 
 func _ready() -> void:
+	QuarterManager.reset_run()
 	static_tex = sprite.texture if sprite else null
 	if ResourceLoader.exists("res://assets/Arts/P1_Walk.webp"):
 		walk_tex = load("res://assets/Arts/P1_Walk.webp") as Texture2D
@@ -53,11 +54,19 @@ func _ready() -> void:
 		camera.offset = Vector2.ZERO
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.physical_keycode == KEY_MINUS:
+			adjust_camera_zoom(0.1)
+		elif event.physical_keycode == KEY_EQUAL:
+			adjust_camera_zoom(-0.1)
+	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
-			target_zoom = clamp(target_zoom + 0.1, 1.0, 2.5)
+			adjust_camera_zoom(0.1)
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			target_zoom = clamp(target_zoom - 0.1, 1.0, 2.5)
+			adjust_camera_zoom(-0.1)
+
+func adjust_camera_zoom(amount: float) -> void:
+	target_zoom = clamp(target_zoom + amount, 1.0, 2.5)
 
 func _apply_meta_upgrades() -> void:
 	var shop := MetaShop.new()
@@ -145,17 +154,11 @@ func _physics_process(delta: float) -> void:
 	var bonus_speed: float = weapon_manager.get_movement_bonus() if weapon_manager else 0.0
 	velocity = input_vector * (move_speed * BalanceConfig.player_move_speed_multiplier + bonus_speed)
 	
-	if is_instance_valid(QuarterManager):
-		var qm = QuarterManager
-		var step := velocity * delta
-		var x_target := position + Vector2(step.x, 0.0)
-		var y_target := position + Vector2(0.0, step.y)
-		if step.x != 0.0 and not qm.is_quarter_unlocked(qm.get_quarter_index_at(x_target)):
-			velocity.x = 0.0
-		if step.y != 0.0 and not qm.is_quarter_unlocked(qm.get_quarter_index_at(y_target)):
-			velocity.y = 0.0
-
+	var previous_position := global_position
+	var allowed_position := QuarterManager.constrain_position(previous_position, previous_position + velocity * delta)
+	velocity = (allowed_position - previous_position) / delta if delta > 0.0 else Vector2.ZERO
 	move_and_slide()
+	global_position = QuarterManager.constrain_position(previous_position, global_position)
 	# World boundaries
 	var world_half = Vector2(3500.0, 2500.0)
 	position.x = clamp(position.x, -world_half.x, world_half.x)
