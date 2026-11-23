@@ -135,7 +135,11 @@ func _physics_process(delta: float) -> void:
 		velocity = direction * move_speed
 	animation_time += delta
 	art.frame = art_frame_offset + (int(animation_time * (9.0 if phase_two else 5.0)) % 2)
+	var previous_position := global_position
+	var allowed_position := QuarterManager.constrain_position(previous_position, previous_position + velocity * delta)
+	velocity = (allowed_position - previous_position) / delta if delta > 0.0 else Vector2.ZERO
 	move_and_slide()
+	global_position = QuarterManager.constrain_position(previous_position, global_position)
 	if contact_area.overlaps_body(player) and player.has_method("take_damage"):
 		player.take_damage(contact_damage * delta)
 
@@ -212,10 +216,9 @@ func _die_deferred() -> void:
 	if ui and ui.has_method("add_kill"):
 		ui.add_kill()
 	if is_boss:
-		QuarterManager.unlock_next_quarter()
+		QuarterManager.register_boss_defeat()
 	elif is_miniboss:
 		QuarterManager.add_miniboss_kill()
-		QuarterManager.unlock_next_quarter()
 		var chest_manager := get_tree().get_first_node_in_group("map_chest_manager")
 		if chest_manager and chest_manager.has_method("spawn_miniboss_chest"):
 			chest_manager.spawn_miniboss_chest(death_position)

@@ -204,11 +204,12 @@ func _continue() -> void:
 		return
 	if not visible:
 		return
-	if is_instance_valid(target):
+	var reward := station_reward
+	var consume_target := was_correct or not reward.is_valid()
+	if is_instance_valid(target) and consume_target:
 		target.queue_free()
 	target = null
 	manager = null
-	var reward := station_reward
 	station_reward = Callable()
 	hide()
 	get_tree().paused = false

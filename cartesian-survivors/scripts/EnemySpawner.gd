@@ -10,13 +10,11 @@ extends Node2D
 var elapsed_time: float = 0.0
 var spawn_timer: float = 0.0
 var next_miniboss_time: float
-var next_boss_time: float
 var miniboss_index := 0
 var boss_index := 0
 
 func _ready() -> void:
 	next_miniboss_time = BalanceConfig.miniboss_interval
-	next_boss_time = BalanceConfig.boss_interval
 	if not is_instance_valid(player):
 		player = get_node_or_null("../Player") as CharacterBody2D
 	if not enemy_scene:
@@ -31,9 +29,9 @@ func _process(delta: float) -> void:
 	_despawn_distant_enemies()
 	elapsed_time += delta
 	spawn_timer += delta
-	if elapsed_time >= next_boss_time and get_tree().get_nodes_in_group("bosses").is_empty():
-		_spawn_boss()
-		next_boss_time = elapsed_time + BalanceConfig.boss_interval
+	if QuarterManager.can_spawn_boss() and get_tree().get_nodes_in_group("bosses").is_empty():
+		if _spawn_boss():
+			QuarterManager.mark_boss_spawned()
 	if elapsed_time >= next_miniboss_time and get_tree().get_nodes_in_group("minibosses").is_empty():
 		_spawn_miniboss()
 		next_miniboss_time = elapsed_time + BalanceConfig.miniboss_interval
@@ -74,32 +72,38 @@ func _random_variant() -> String:
 	return "octagon"
 
 func _spawn_position(distance: float = -1.0) -> Vector2:
-	var angle := randf() * TAU
-	var radius := randf_range(spawn_radius * 0.8, spawn_radius) if distance < 0.0 else distance
-	return player.global_position + Vector2(cos(angle), sin(angle)) * radius
+	var candidate := player.global_position
+	for attempt in range(12):
+		var angle := randf() * TAU
+		var radius := randf_range(spawn_radius * 0.8, spawn_radius) if distance < 0.0 else distance
+		candidate = player.global_position + Vector2(cos(angle), sin(angle)) * radius
+		if QuarterManager.is_quarter_unlocked(QuarterManager.get_quarter_index_at(candidate)):
+			return candidate
+	return QuarterManager.constrain_position(player.global_position, candidate)
 
 func _spawn_miniboss() -> void:
 	var variant := "nonagon" if miniboss_index % 2 == 0 else "hendecagon"
 	miniboss_index += 1
 	_spawn_enemy(variant, true)
 
-func _spawn_boss() -> void:
+func _spawn_boss() -> bool:
 	var variant := "dodecagon" if boss_index % 2 == 0 else "decagon"
 	boss_index += 1
-	_spawn_enemy(variant, false, true)
+	return _spawn_enemy(variant, false, true)
 
-func _spawn_enemy(variant: String, miniboss: bool = false, boss: bool = false) -> void:
+func _spawn_enemy(variant: String, miniboss: bool = false, boss: bool = false) -> bool:
 	if not enemy_scene or not is_instance_valid(player):
-		return
+		return false
 	var enemy := enemy_scene.instantiate() as CharacterBody2D
 	if not enemy:
-		return
+		return false
 	if enemy.has_method("configure_variant"):
 		enemy.configure_variant(variant, miniboss, boss)
 	if "player" in enemy:
 		enemy.player = player
 	enemy.position = get_parent().to_local(_spawn_position(spawn_radius if miniboss or boss else -1.0))
 	get_parent().add_child(enemy)
+	return true
 
 func spawn_spawn_wave() -> void:
 	if not enemy_scene or not is_instance_valid(player): return

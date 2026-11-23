@@ -1,9 +1,7 @@
 extends Control
 
 @onready var p1_button: Button = $MarginContainer/VBoxContainer/CharContainer/P1Card/VBox/P1SelectBtn
-@onready var p2_button: Button = $MarginContainer/VBoxContainer/CharContainer/P2Card/VBox/P2SelectBtn
 @onready var p1_card: PanelContainer = $MarginContainer/VBoxContainer/CharContainer/P1Card
-@onready var p2_card: PanelContainer = $MarginContainer/VBoxContainer/CharContainer/P2Card
 @onready var start_button: Button = $MarginContainer/VBoxContainer/ButtonBox/StartButton
 @onready var selected_info_label: Label = $MarginContainer/VBoxContainer/SelectedInfoLabel
 @onready var selection_view: VBoxContainer = $MarginContainer/VBoxContainer
@@ -16,7 +14,6 @@ var menu_grid_material: ShaderMaterial
 
 func _ready() -> void:
 	p1_button.pressed.connect(func(): _select_character("p1"))
-	p2_button.pressed.connect(func(): _select_character("p2"))
 	start_button.pressed.connect(_on_start_pressed)
 	_update_card_styles()
 	selection_view.hide()
@@ -197,17 +194,9 @@ func _select_character(char_id: String) -> void:
 
 func _update_card_styles() -> void:
 	var active_border := Color(0.2, 0.8, 0.4, 1.0)
-	var inactive_border := Color(0.25, 0.25, 0.3, 0.6)
-	_set_card_border(p1_card, active_border if current_selection == "p1" else inactive_border)
-	_set_card_border(p2_card, active_border if current_selection == "p2" else inactive_border)
-	if current_selection == "p1":
-		p1_button.text = "✓ SELECIONADO"
-		p2_button.text = "SELECIONAR"
-		selected_info_label.text = "Personagem Selecionado: Euler (P1) | Arma: Lápis HD | HP: 100 | Vel: 320"
-	else:
-		p1_button.text = "SELECIONAR"
-		p2_button.text = "✓ SELECIONADO"
-		selected_info_label.text = "Personagem Selecionado: Descartes (P2) | Arma: Compasso | HP: 85 | Vel: 360"
+	_set_card_border(p1_card, active_border)
+	p1_button.text = "✓ SELECIONADO"
+	selected_info_label.text = "Personagem Selecionado: Euler (P1) | Arma: Lápis HD | HP: 100 | Vel: 320"
 
 func _set_card_border(card: PanelContainer, color: Color) -> void:
 	var style := card.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
