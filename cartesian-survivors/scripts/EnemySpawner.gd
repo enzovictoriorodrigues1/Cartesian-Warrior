@@ -3,20 +3,36 @@ extends Node2D
 @export var player: CharacterBody2D
 @export var enemy_scene: PackedScene
 @export var spawn_radius: float = 900.0
-@export var despawn_radius: float = 1800.0
 # Ajuste estes valores em scripts/BalanceConfig.gd
 
 
 var elapsed_time: float = 0.0
 var spawn_timer: float = 0.0
-var next_miniboss_time: float
-var next_boss_time: float
 var miniboss_index := 0
 var boss_index := 0
 
+# Quarter boss schedule (stat checks) - 3, 6, 9, 12 minutes
+var quarter_boss_schedule: Array[float] = [180.0, 360.0, 540.0, 720.0]
+var quarter_boss_spawned: Array[bool] = []
+
+# Regular miniboss schedule - frequent elites every 30-45 seconds.
+# They do NOT unlock sectors; only quarter bosses do.
+var next_miniboss_time: float = 30.0
+
+# Final boss at 15 min
+var boss_time: float = 900.0  # 15 minutes (end of game)
+var boss_spawned: bool = false
+
+# Chefes ativos: cada tipo tem seu próprio portão, para um não atrasar o outro.
+var active_miniboss: Node = null
+var active_quarter_boss: Node = null
+var active_boss: Node = null
+
 func _ready() -> void:
-	next_miniboss_time = BalanceConfig.miniboss_interval
-	next_boss_time = BalanceConfig.boss_interval
+	quarter_boss_spawned.resize(quarter_boss_schedule.size())
+	quarter_boss_spawned.fill(false)
+	next_miniboss_time = _roll_miniboss_interval()
+	boss_time = BalanceConfig.boss_interval
 	if not is_instance_valid(player):
 		player = get_node_or_null("../Player") as CharacterBody2D
 	if not enemy_scene:
@@ -28,28 +44,34 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(player):
 		player = get_node_or_null("../Player") as CharacterBody2D
 		return
-	_despawn_distant_enemies()
 	elapsed_time += delta
 	spawn_timer += delta
-	if elapsed_time >= next_boss_time and get_tree().get_nodes_in_group("bosses").is_empty():
-		_spawn_boss()
-		next_boss_time = elapsed_time + BalanceConfig.boss_interval
-	if elapsed_time >= next_miniboss_time and get_tree().get_nodes_in_group("minibosses").is_empty():
-		_spawn_miniboss()
-		next_miniboss_time = elapsed_time + BalanceConfig.miniboss_interval
+
+	# Check quarter boss schedule (stat checks at 3, 6, 9, 12 min)
+	for i in range(quarter_boss_schedule.size()):
+		if not quarter_boss_spawned[i] and elapsed_time >= quarter_boss_schedule[i] and not is_instance_valid(active_quarter_boss):
+			active_quarter_boss = _spawn_quarter_boss(i)
+			quarter_boss_spawned[i] = true
+
+	# Regular minibosses every 30-45 seconds (in addition to quarter bosses)
+	if elapsed_time >= next_miniboss_time and not is_instance_valid(active_miniboss):
+		active_miniboss = _spawn_miniboss()
+		# Agenda a partir de agora: evita "estoque" de minibosses atrasados.
+		next_miniboss_time = elapsed_time + _roll_miniboss_interval()
+
+	# Check final boss schedule (15 min = end of game)
+	if not boss_spawned and elapsed_time >= boss_time and not is_instance_valid(active_boss):
+		active_boss = _spawn_boss()
+		boss_spawned = true
+
 	var interval := maxf(BalanceConfig.spawn_interval_min, BalanceConfig.spawn_interval_start - (elapsed_time / 60.0 * BalanceConfig.spawn_interval_reduction_per_minute))
+	var shop := MetaShop.shared()
+	if shop:
+		interval *= shop.get_spawn_rate_multiplier()
+	interval = maxf(0.15, interval)
 	if spawn_timer >= interval:
 		spawn_timer = 0.0
 		spawn_spawn_wave()
-
-func _despawn_distant_enemies() -> void:
-	var cutoff_squared: float = despawn_radius * despawn_radius
-	for node in get_tree().get_nodes_in_group("enemies"):
-		var enemy := node as Node2D
-		if not is_instance_valid(enemy) or enemy.is_in_group("minibosses") or enemy.is_in_group("bosses"):
-			continue
-		if enemy.global_position.distance_squared_to(player.global_position) > cutoff_squared:
-			enemy.queue_free()
 
 func _random_variant() -> String:
 	var roll := randf()
@@ -74,32 +96,56 @@ func _random_variant() -> String:
 	return "octagon"
 
 func _spawn_position(distance: float = -1.0) -> Vector2:
-	var angle := randf() * TAU
-	var radius := randf_range(spawn_radius * 0.8, spawn_radius) if distance < 0.0 else distance
-	return player.global_position + Vector2(cos(angle), sin(angle)) * radius
+	var half := BalanceConfig.world_half_size - Vector2(48.0, 48.0)
+	var fallback := Vector2(clampf(player.global_position.x, -half.x, half.x), clampf(player.global_position.y, -half.y, half.y))
+	for _attempt in range(12):
+		var angle := randf() * TAU
+		var radius := randf_range(spawn_radius * 0.8, spawn_radius) if distance < 0.0 else distance
+		var pos := player.global_position + Vector2(cos(angle), sin(angle)) * radius
+		pos.x = clampf(pos.x, -half.x, half.x)
+		pos.y = clampf(pos.y, -half.y, half.y)
+		if QuarterManager.is_quarter_unlocked(QuarterManager.get_quarter_index_at(pos)):
+			return pos
+	return fallback
 
-func _spawn_miniboss() -> void:
+func _roll_miniboss_interval() -> float:
+	return randf_range(BalanceConfig.miniboss_interval_min, BalanceConfig.miniboss_interval_max)
+
+func _spawn_miniboss() -> Node:
 	var variant := "nonagon" if miniboss_index % 2 == 0 else "hendecagon"
 	miniboss_index += 1
-	_spawn_enemy(variant, true)
+	return _spawn_enemy(variant, true)
 
-func _spawn_boss() -> void:
+func _spawn_boss() -> Node:
 	var variant := "dodecagon" if boss_index % 2 == 0 else "decagon"
 	boss_index += 1
-	_spawn_enemy(variant, false, true)
+	var enemy := _spawn_enemy(variant, false, true)
+	var ui := get_tree().get_first_node_in_group("ui")
+	if ui and ui.has_method("notify_final_boss_spawned"):
+		ui.notify_final_boss_spawned()
+	return enemy
 
-func _spawn_enemy(variant: String, miniboss: bool = false, boss: bool = false) -> void:
+func _spawn_quarter_boss(quarter_index: int) -> Node:
+	var variant := "quarter_%d" % (quarter_index + 1)
+	var enemy := _spawn_enemy(variant, true)  # Quarter bosses are minibosses (is_miniboss = true)
+	var ui := get_tree().get_first_node_in_group("ui")
+	if ui and ui.has_method("notify_sector_boss_spawned"):
+		ui.notify_sector_boss_spawned(quarter_index)
+	return enemy
+
+func _spawn_enemy(variant: String, miniboss: bool = false, boss: bool = false) -> Node:
 	if not enemy_scene or not is_instance_valid(player):
-		return
+		return null
 	var enemy := enemy_scene.instantiate() as CharacterBody2D
 	if not enemy:
-		return
+		return null
 	if enemy.has_method("configure_variant"):
 		enemy.configure_variant(variant, miniboss, boss)
 	if "player" in enemy:
 		enemy.player = player
 	enemy.position = get_parent().to_local(_spawn_position(spawn_radius if miniboss or boss else -1.0))
 	get_parent().add_child(enemy)
+	return enemy
 
 func spawn_spawn_wave() -> void:
 	if not enemy_scene or not is_instance_valid(player): return

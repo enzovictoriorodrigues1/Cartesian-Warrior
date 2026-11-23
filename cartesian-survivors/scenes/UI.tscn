@@ -194,7 +194,7 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="ContentBox" type="VBoxContainer" parent="CanvasLayer/LevelUpPanel/CenterContainer"]
-custom_minimum_size = Vector2(760, 0)
+custom_minimum_size = Vector2(1600, 0)
 layout_mode = 2
 theme_override_constants/separation = 20
 
@@ -202,13 +202,18 @@ theme_override_constants/separation = 20
 layout_mode = 2
 theme_override_colors/font_color = Color(0.96, 0.84, 0.48, 1)
 theme_override_font_sizes/font_size = 30
-text = "✨ EVOLUÇÃO CARTESIANA ✨"
+text = "EVOLUÇÃO CARTESIANA"
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="UpgradeContainer" type="VBoxContainer" parent="CanvasLayer/LevelUpPanel/CenterContainer/ContentBox"]
+[node name="UpgradeContainer" type="HBoxContainer" parent="CanvasLayer/LevelUpPanel/CenterContainer/ContentBox"]
 layout_mode = 2
-theme_override_constants/separation = 15
+theme_override_constants/separation = 20
+
+[node name="AutoUpgradeButton" type="Button" parent="CanvasLayer/LevelUpPanel/CenterContainer/ContentBox"]
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+text = "Upgrade automático"
 
 
 [node name="PausePanel" type="Control" parent="CanvasLayer"]
@@ -253,6 +258,11 @@ horizontal_alignment = 1
 custom_minimum_size = Vector2(280, 52)
 layout_mode = 2
 text = "Continuar (Esc)"
+
+[node name="PauseAutoUpgradeButton" type="Button" parent="CanvasLayer/PausePanel/PauseCenter/PauseBox"]
+custom_minimum_size = Vector2(280, 52)
+layout_mode = 2
+text = "Upgrade automático: desligado"
 
 [node name="PauseRestartButton" type="Button" parent="CanvasLayer/PausePanel/PauseCenter/PauseBox"]
 custom_minimum_size = Vector2(280, 52)
@@ -299,7 +309,7 @@ theme_override_constants/separation = 20
 layout_mode = 2
 theme_override_colors/font_color = Color(0.9, 0.2, 0.2, 1)
 theme_override_font_sizes/font_size = 36
-text = "💀 FIM DE JOGO 💀"
+text = "FIM DE JOGO"
 horizontal_alignment = 1
 
 [node name="StatsLabel" type="Label" parent="CanvasLayer/GameOverPanel/CenterContainer/GameOverBox"]
@@ -325,10 +335,10 @@ theme_override_constants/separation = 20
 custom_minimum_size = Vector2(240, 55)
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
-text = "🔄 JOGAR NOVAMENTE"
+text = "JOGAR NOVAMENTE"
 
 [node name="MenuButton" type="Button" parent="CanvasLayer/GameOverPanel/CenterContainer/GameOverBox/ButtonContainer"]
 custom_minimum_size = Vector2(220, 55)
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
-text = "🏠 MENU PRINCIPAL"
+text = "MENU PRINCIPAL"

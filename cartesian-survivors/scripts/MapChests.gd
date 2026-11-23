@@ -6,10 +6,30 @@ const STATION_TEXTURE = preload("res://assets/Arts/estacao-matematica.png")
 const OPEN_RANGE := 72.0
 
 const STATION_POSITIONS := {
-	"coordinates": Vector2(280, -300),
-	"pythagoras": Vector2(-760, 450),
-	"progression": Vector2(790, 840),
-	"system": Vector2(-1050, -920),
+	"coordinates": [
+		Vector2(280, -300),
+		Vector2(1200, -700),
+		Vector2(600, -1500),
+		Vector2(2000, -1300),
+	],
+	"pythagoras": [
+		Vector2(-760, 450),
+		Vector2(-1500, 1100),
+		Vector2(-500, 1600),
+		Vector2(-2200, 900),
+	],
+	"progression": [
+		Vector2(790, 840),
+		Vector2(1600, 500),
+		Vector2(900, 1700),
+		Vector2(2200, 1400),
+	],
+	"system": [
+		Vector2(-1050, -920),
+		Vector2(-500, -1600),
+		Vector2(-1900, -600),
+		Vector2(-1600, -1700),
+	],
 }
 
 var rng := RandomNumberGenerator.new()
@@ -19,9 +39,11 @@ var prompt: Label
 
 func _ready() -> void:
 	add_to_group("map_chest_manager")
+	rng.randomize()
 	for kind in STATION_POSITIONS:
-		var station := _place_interaction(STATION_TEXTURE, STATION_POSITIONS[kind], "math_stations")
-		station.set_meta("challenge_kind", kind)
+		for point in STATION_POSITIONS[kind]:
+			var station := _place_interaction(STATION_TEXTURE, point, "math_stations")
+			station.set_meta("challenge_kind", kind)
 
 	prompt = Label.new()
 	prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -57,10 +79,14 @@ func _process(_delta: float) -> void:
 		prompt.global_position = target.global_position - Vector2(115, 58)
 
 func _find_nearest() -> Sprite2D:
+	if not is_instance_valid(player):
+		return null
 	var closest: Sprite2D
 	var limit := OPEN_RANGE * OPEN_RANGE
 	for node in get_tree().get_nodes_in_group("map_interactables"):
 		var chest := node as Sprite2D
+		if chest == null:
+			continue
 		var distance := chest.global_position.distance_squared_to(player.global_position)
 		if distance <= limit:
 			closest = chest
@@ -89,7 +115,8 @@ func _open_nearest() -> bool:
 		ui.mimic_challenge.start_station(target.get_meta("challenge_kind"), target, ui.grant_station_skill_point)
 	else:
 		target.remove_from_group("chests")
-		if rng.randi_range(1, 5) == 1:
+		var mimic_chance: float = BalanceConfig.mimic_chest_chance + MetaShop.acquire().get_mimic_quality_bonus()
+		if rng.randf() < mimic_chance:
 			target.texture = MIMIC_TEXTURE
 			ui.mimic_challenge.start(player.get_node("WeaponManager"), target)
 		else:

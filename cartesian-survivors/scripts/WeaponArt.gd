@@ -30,6 +30,8 @@ func configure(weapon: StringName, visual_size: Vector2, lifetime: float = INF, 
 	name = "Art"
 
 static func spawn_impact(parent: Node2D, point: Vector2, color: Color, radius: float) -> void:
+	if not is_instance_valid(parent):
+		return
 	var art := WeaponArt.new()
 	art.configure(&"impact", Vector2.ONE * radius, IMPACT_DURATION)
 	art.tint = color
@@ -37,6 +39,10 @@ static func spawn_impact(parent: Node2D, point: Vector2, color: Color, radius: f
 	parent.add_child.call_deferred(art, true)
 
 func _process(delta: float) -> void:
+	var p := get_parent()
+	if p != null and p.has_meta("dropping") and bool(p.get_meta("dropping")):
+		queue_redraw()
+		return
 	elapsed += delta
 	if kind == &"impact" and elapsed >= duration:
 		queue_free()
@@ -85,8 +91,9 @@ func _draw_compass() -> void:
 	for index in range(12):
 		var angle := index * TAU / 12.0
 		draw_arc(Vector2.ZERO, radius - 10.0, angle, angle + 0.22, 6, Color(0.32, 0.75, 0.85, 0.46), 2.0)
-	for index in range(2):
-		var angle := float(index) * PI
+	var num_points: int = int(get_parent().get_meta("compass_points", 2)) if get_parent() and get_parent().has_meta("compass_points") else 2
+	for index in range(num_points):
+		var angle := float(index) * (TAU / float(num_points))
 		var center := Vector2.from_angle(angle) * (radius - 8.0)
 		draw_arc(Vector2.ZERO, radius, angle - 0.68, angle + 0.12, 16, Color("#92faec"), 4.0)
 		draw_set_transform(center, angle - PI * 0.5)
@@ -96,7 +103,7 @@ func _draw_compass() -> void:
 func _draw_set_square() -> void:
 	var fade := clampf((duration - elapsed) * 5.0, 0.0, 1.0)
 	var glow := 0.42 + 0.14 * sin(elapsed * 20.0)
-	draw_line(Vector2(-extent.x * 0.5, -extent.y * 0.5), Vector2(extent.x * 0.5, extent.y * 0.5), Color(1.0, 0.65, 0.25, glow * fade), 6.0)
+	draw_line(Vector2(-extent.x * 0.5, -extent.y * 0.5), Vector2(extent.x * 0.5, extent.y * 0.5), Color(1.0, 0.65, 0.25, glow * fade), maxf(6.0, extent.x * 0.08))
 	_draw_sprite(extent, Vector2.ZERO, Color(1.0, 1.0, 1.0, fade))
 
 func _draw_protractor() -> void:
