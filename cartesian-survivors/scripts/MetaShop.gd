@@ -23,7 +23,6 @@ func load_data() -> void:
 	if FileAccess.file_exists(SAVE_PATH):
 		var file = FileAccess.open(SAVE_PATH, FileAccess.READ)
 		coins = file.get_32()
-		knowledge = coins
 		for key in upgrades.keys():
 			if file.get_position() + 4 <= file.get_length():
 				upgrades[key] = file.get_32()
@@ -31,9 +30,10 @@ func load_data() -> void:
 				upgrades[key] = 0
 		if file.get_position() + 4 <= file.get_length():
 			knowledge = file.get_32()
+		else:
+			knowledge = coins
 
 func save_data() -> void:
-	coins = knowledge
 	var file = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	file.store_32(coins)
 	for key in upgrades.keys():

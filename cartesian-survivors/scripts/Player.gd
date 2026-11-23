@@ -68,6 +68,12 @@ func _apply_meta_upgrades() -> void:
 	hp_regen = BalanceConfig.player_hp_regen
 	shop.free()
 
+func _apply_meta_upgrades_cached(shop: MetaShop) -> void:
+	max_hp *= 1.0 + float(shop.upgrades.get("max_hp", 0)) * 0.08
+	move_speed *= 1.0 + float(shop.upgrades.get("speed", 0)) * 0.04
+	collection_radius += float(shop.upgrades.get("magnet", 0)) * 24.0
+	hp_regen = BalanceConfig.player_hp_regen
+
 func _apply_selected_character() -> void:
 	var char_id = "p1"
 	if has_node("/root/GameState"):

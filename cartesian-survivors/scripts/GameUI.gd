@@ -56,6 +56,9 @@ const ABILITY_NAMES := {
 var ability_icons: Dictionary = {}
 var nutrition_upgrades: int = 0
 
+func get_survival_time() -> float:
+	return survival_time
+
 func _load_ability_icons() -> void:
 	var index := 0
 	for id in ABILITY_NAMES:
@@ -199,7 +202,9 @@ func _resume_game() -> void:
 
 func _process(delta: float) -> void:
 	if quarter_label and player:
-		quarter_label.text = QuarterManager.get_hud_text(player.global_position)
+		var qm = get_node_or_null("/root/QuarterManager")
+		if qm:
+			quarter_label.text = qm.get_hud_text(player.global_position)
 	if is_instance_valid(mimic_buff_badge) and player:
 		var manager := player.get_node_or_null("WeaponManager") as WeaponManager
 		if manager:
@@ -210,7 +215,7 @@ func _process(delta: float) -> void:
 		var secs: int = int(fmod(survival_time, 60.0))
 		if time_label:
 			time_label.text = "Tempo: %02d:%02d" % [mins, secs]
-			
+
 		if player:
 			var pos: Vector2 = player.global_position
 			# Mantém a última coordenada para as estatísticas de fim de jogo; não há rótulo na HUD.

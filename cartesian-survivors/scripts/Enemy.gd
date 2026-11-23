@@ -89,8 +89,8 @@ func _apply_variant_look_and_stats() -> void:
 	else:
 		health *= BalanceConfig.enemy_health_multiplier
 	var ui := get_tree().get_first_node_in_group("ui")
-	if not is_miniboss and not is_boss and ui and "survival_time" in ui:
-		var time_mins: float = ui.survival_time / 60.0
+	if not is_miniboss and not is_boss and ui and ui.has_method("get_survival_time"):
+		var time_mins: float = ui.get_survival_time() / 60.0
 		health *= 1.0 + time_mins * BalanceConfig.regular_health_growth_per_minute
 		contact_damage *= 1.0 + time_mins * BalanceConfig.regular_damage_growth_per_minute
 	max_health = health

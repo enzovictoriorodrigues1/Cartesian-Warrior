@@ -30,6 +30,10 @@ func _process(delta: float) -> void:
 		if is_zero_approx(mimic_boost_remaining):
 			mimic_boost_remaining = 0.0
 			_refresh_mimic_effects()
+	
+	# Update meta cache
+	_meta_cache_time = maxf(0.0, _meta_cache_time - delta)
+	
 	global_position = player.global_position
 	if get_weapon_level("compass") > 0:
 		_process_compass(delta)
@@ -38,7 +42,7 @@ func _process(delta: float) -> void:
 			continue
 		cooldowns[weapon_id] += delta
 		var reduction: float = get_passive_power("euler_e") * 0.25
-		var interval: float = max(0.4, (_base_cooldown(weapon_id) - reduction) * _meta_cooldown_multiplier())
+		var interval: float = max(0.4, (_base_cooldown(weapon_id) - reduction) * _get_meta_cooldown_multiplier())
 		if cooldowns[weapon_id] >= interval:
 			cooldowns[weapon_id] = 0.0
 			match weapon_id:
@@ -119,9 +123,49 @@ func _meta_cooldown_multiplier() -> float:
 	shop.free()
 	return multiplier
 
+# Cached meta multipliers to avoid creating MetaShop every frame
+var _cached_damage_multiplier: float = 1.0
+var _cached_cooldown_multiplier: float = 1.0
+var _meta_cache_time: float = 0.0
+const META_CACHE_DURATION: float = 1.0
+
+func _get_meta_damage_multiplier() -> float:
+	if _meta_cache_time <= 0.0:
+		_cached_damage_multiplier = _meta_damage_multiplier()
+		_cached_cooldown_multiplier = _meta_cooldown_multiplier()
+		_meta_cache_time = META_CACHE_DURATION
+	return _cached_damage_multiplier
+
+func _get_meta_cooldown_multiplier() -> float:
+	if _meta_cache_time <= 0.0:
+		_cached_damage_multiplier = _meta_damage_multiplier()
+		_cached_cooldown_multiplier = _meta_cooldown_multiplier()
+		_meta_cache_time = META_CACHE_DURATION
+	return _cached_cooldown_multiplier
+
+# Cached meta multipliers to avoid creating MetaShop every frame
+var _cached_damage_multiplier: float = 1.0
+var _cached_cooldown_multiplier: float = 1.0
+var _meta_cache_time: float = 0.0
+const META_CACHE_DURATION: float = 1.0
+
+func _get_meta_damage_multiplier() -> float:
+	if _meta_cache_time <= 0.0:
+		_cached_damage_multiplier = _meta_damage_multiplier()
+		_cached_cooldown_multiplier = _meta_cooldown_multiplier()
+		_meta_cache_time = META_CACHE_DURATION
+	return _cached_damage_multiplier
+
+func _get_meta_cooldown_multiplier() -> float:
+	if _meta_cache_time <= 0.0:
+		_cached_damage_multiplier = _meta_damage_multiplier()
+		_cached_cooldown_multiplier = _meta_cooldown_multiplier()
+		_meta_cache_time = META_CACHE_DURATION
+	return _cached_cooldown_multiplier
+
 func get_pencil_base_damage() -> float:
 	var level: int = maxi(1, get_weapon_level("pencil"))
-	return (BalanceConfig.pencil_damage_base + BalanceConfig.pencil_damage_per_level * float(level - 1)) * BalanceConfig.weapon_damage_multiplier * _meta_damage_multiplier()
+	return (BalanceConfig.pencil_damage_base + BalanceConfig.pencil_damage_per_level * float(level - 1)) * BalanceConfig.weapon_damage_multiplier * _get_meta_damage_multiplier()
 
 func _update_pencil_cooldown() -> void:
 	if is_instance_valid(player):
@@ -143,7 +187,7 @@ func _rebuild_compass() -> void:
 	var shape := CircleShape2D.new()
 	shape.radius = radius
 	var comp_lvl = get_weapon_level("compass")
-	compass_hit = _make_hitbox(&"compass", shape, (BalanceConfig.compass_damage_base + comp_lvl * BalanceConfig.compass_damage_per_level) * _meta_damage_multiplier(), Vector2.ZERO, 0.0, 999999.0, Vector2(radius * 2, radius * 2))
+	compass_hit = _make_hitbox(&"compass", shape, (BalanceConfig.compass_damage_base + comp_lvl * BalanceConfig.compass_damage_per_level) * _get_meta_damage_multiplier(), Vector2.ZERO, 0.0, 999999.0, Vector2(radius * 2, radius * 2))
 	compass_hit.global_position = player.global_position
 	compass_hit.rotation = compass_angle
 	compass_hit.set_meta("repeat_damage", true)
@@ -226,7 +270,7 @@ func _fire_set_square() -> void:
 			Vector2(-size, size) * 0.5,
 			Vector2(size, size) * 0.5,
 		])
-		var hit := _make_hitbox(&"set_square", shape, (BalanceConfig.set_square_damage_base + get_weapon_level("set_square") * BalanceConfig.set_square_damage_per_level) * BalanceConfig.weapon_damage_multiplier, Vector2.ZERO, 0.0, 1.2, Vector2(size, size))
+		var hit := _make_hitbox(&"set_square", shape, (BalanceConfig.set_square_damage_base + get_weapon_level("set_square") * BalanceConfig.set_square_damage_per_level) * BalanceConfig.weapon_damage_multiplier * _get_meta_damage_multiplier(), Vector2.ZERO, 0.0, 1.2, Vector2(size, size))
 		var landing: Vector2 = target + Vector2(randf_range(-28.0, 28.0), randf_range(-28.0, 28.0))
 		hit.global_position = landing + Vector2(0.0, -260.0 - float(i) * 35.0)
 		hit.rotation = randf() * TAU
@@ -244,7 +288,7 @@ func _fire_protractor() -> void:
 	var line_length: float = 90.0 + float(level) * 8.0
 	var shape := RectangleShape2D.new()
 	shape.size = Vector2(line_length, 12.0 + float(level) * 2.0)
-	var hit := _make_hitbox(&"protractor", shape, (BalanceConfig.protractor_damage_base + float(level) * BalanceConfig.protractor_damage_per_level) * BalanceConfig.weapon_damage_multiplier, Vector2.ZERO, 0.0, 3.0, shape.size)
+	var hit := _make_hitbox(&"protractor", shape, (BalanceConfig.protractor_damage_base + float(level) * BalanceConfig.protractor_damage_per_level) * BalanceConfig.weapon_damage_multiplier * _get_meta_damage_multiplier(), Vector2.ZERO, 0.0, 3.0, shape.size)
 	hit.global_position = player.global_position
 	hit.rotation = compass_angle
 	hit.set_meta("orbit_line", true)
@@ -269,7 +313,7 @@ func _fire_ruler() -> void:
 	var world_size: Vector2 = viewport_size / (camera.zoom if camera else Vector2.ONE)
 	# Reduced ruler size (smaller scale)
 	var ruler_scale: float = 0.25 + 0.05 * float(get_weapon_level("ruler") - 1)
-	
+
 	# Select side of screen with more enemies (Top, Bottom, Left, Right)
 	var enemies = get_tree().get_nodes_in_group("enemies")
 	var counts = {"top": 0, "bottom": 0, "left": 0, "right": 0}
@@ -288,7 +332,7 @@ func _fire_ruler() -> void:
 		if counts[side] > max_c:
 			max_c = counts[side]
 			best_side = side
-	
+
 	var horizontal_travel := best_side == "left" or best_side == "right"
 	var span := world_size.y if horizontal_travel else world_size.x
 	var line_size := Vector2((span + 120.0) * ruler_scale, 18.0 * ruler_scale)
@@ -301,7 +345,7 @@ func _fire_ruler() -> void:
 	var duration := 1.4
 	var shape := RectangleShape2D.new()
 	shape.size = line_size
-	var hit := _make_hitbox(&"ruler", shape, (BalanceConfig.ruler_damage_base + get_weapon_level("ruler") * BalanceConfig.ruler_damage_per_level) * BalanceConfig.weapon_damage_multiplier, direction, sweep_distance / duration, duration, line_size)
+	var hit := _make_hitbox(&"ruler", shape, (BalanceConfig.ruler_damage_base + get_weapon_level("ruler") * BalanceConfig.ruler_damage_per_level) * BalanceConfig.weapon_damage_multiplier * _get_meta_damage_multiplier(), direction, sweep_distance / duration, duration, line_size)
 	hit.global_position = center - direction * sweep_distance * 0.5
 	if horizontal_travel:
 		hit.rotation = PI * 0.5
@@ -314,6 +358,6 @@ func _process_origin_zone(delta: float) -> void:
 			player.heal(25.0)
 			for enemy in get_tree().get_nodes_in_group("enemies"):
 				if enemy is Node2D and enemy.global_position.distance_to(player.global_position) < 450.0 and enemy.has_method("take_damage"):
-					enemy.take_damage(40.0 * _meta_damage_multiplier() * get_power_multiplier())
+					enemy.take_damage(40.0 * _get_meta_damage_multiplier() * get_power_multiplier())
 	else:
 		origin_charge_time = maxf(0.0, origin_charge_time - delta * 0.5)
