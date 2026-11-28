@@ -1,10 +1,15 @@
 extends ColorRect
 
+const MATH_LATEX = preload("res://scripts/MathLatex.gd")
+const MATH_LATEX_VIEW = preload("res://scripts/MathLatexView.gd")
+
 var coefficients: Array[int] = []
-var solutions: Array[int] = []
+var solutions: Array = []
 var answered := false
 var was_correct := false
-var equation: Label
+var error_count := 0
+var equation: RichTextLabel
+var equation_view: Control
 var answer: LineEdit
 var feedback: Label
 var action_button: Button
@@ -14,9 +19,12 @@ var title: Label
 var instructions: Label
 var icon: TextureRect
 var station_reward: Callable
+var graph: FunctionGraph
+var _paused_before_open := false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	theme = Icons.ui_theme
 	color = Color(0.07, 0.06, 0.13, 0.88)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -27,7 +35,7 @@ func _ready() -> void:
 	add_child(center)
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size.x = 520.0
+	panel.custom_minimum_size = Vector2(1140.0, 680.0)  # Wider & taller to accommodate graph and LaTeX
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color("#27243a")
 	style.border_color = Color("#ffcb59")
@@ -40,36 +48,90 @@ func _ready() -> void:
 	panel.add_theme_stylebox_override("panel", style)
 	center.add_child(panel)
 
-	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 12)
-	panel.add_child(content)
+	var main_hbox := HBoxContainer.new()
+	main_hbox.add_theme_constant_override("separation", 20)
+	panel.add_child(main_hbox)
+
+	# Left side: Problem info
+	var left_vbox := VBoxContainer.new()
+	left_vbox.add_theme_constant_override("separation", 12)
+	left_vbox.custom_minimum_size.x = 500.0
+	main_hbox.add_child(left_vbox)
+
 	icon = TextureRect.new()
 	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	icon.custom_minimum_size = Vector2(64, 64)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	content.add_child(icon)
+	left_vbox.add_child(icon)
 	title = _label("", 30)
-	content.add_child(title)
+	left_vbox.add_child(title)
 	instructions = _label("", 20)
-	content.add_child(instructions)
-	equation = _label("", 36)
-	content.add_child(equation)
+	instructions.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	left_vbox.add_child(instructions)
+	equation = RichTextLabel.new()
+	equation.bbcode_enabled = true
+	equation.fit_content = true
+	equation.scroll_active = false
+	equation.custom_minimum_size.y = 64.0
+	equation.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	equation.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	equation.add_theme_font_size_override("normal_font_size", 28)
+	equation.add_theme_font_size_override("bold_font_size", 28)
+	equation.add_theme_font_size_override("italics_font_size", 28)
+	equation.add_theme_font_size_override("mono_font_size", 28)
+	equation.add_theme_color_override("default_color", Color("#f4f6fb"))
+	equation.visible = false
+	left_vbox.add_child(equation)
+	equation_view = MATH_LATEX_VIEW.new()
+	equation_view.custom_minimum_size.y = 76.0
+	left_vbox.add_child(equation_view)
 	answer = LineEdit.new()
 	answer.custom_minimum_size.y = 48.0
 	answer.placeholder_text = "Valor de x"
 	answer.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	answer.add_theme_font_size_override("font_size", 24)
-	answer.max_length = 12
+	answer.max_length = 24
 	answer.text_submitted.connect(_submit)
-	content.add_child(answer)
+	left_vbox.add_child(answer)
+	_create_math_keypad(left_vbox)
 	feedback = _label("", 18)
-	content.add_child(feedback)
+	feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	left_vbox.add_child(feedback)
 	action_button = Button.new()
 	action_button.custom_minimum_size.y = 46.0
 	action_button.add_theme_font_size_override("font_size", 20)
 	action_button.pressed.connect(_on_action_pressed)
-	content.add_child(action_button)
+	left_vbox.add_child(action_button)
+
+	# Right side: Function graph
+	var graph_container := VBoxContainer.new()
+	graph_container.add_theme_constant_override("separation", 8)
+	graph_container.custom_minimum_size.x = 560.0
+	main_hbox.add_child(graph_container)
+
+	var graph_label = Label.new()
+	graph_label.text = Icons.with("chart-line", "Visualização")
+	graph_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	graph_label.add_theme_font_size_override("font_size", 18)
+	graph_label.add_theme_color_override("font_color", Color("#ffcb59"))
+	graph_container.add_child(graph_label)
+
+	var graph_panel := PanelContainer.new()
+	graph_panel.custom_minimum_size = Vector2(560, 400)
+	var graph_style := StyleBoxFlat.new()
+	graph_style.bg_color = Color("#1a1826")
+	graph_style.border_color = Color("#3a3652")
+	graph_style.set_border_width_all(1)
+	graph_style.set_corner_radius_all(8)
+	graph_panel.add_theme_stylebox_override("panel", graph_style)
+	graph_container.add_child(graph_panel)
+
+	graph = FunctionGraph.new()
+	graph.graph_width = 560.0
+	graph.graph_height = 380.0
+	graph_panel.add_child(graph)
+
 	hide()
 
 func _label(value: String, font_size: int) -> Label:
@@ -79,6 +141,76 @@ func _label(value: String, font_size: int) -> Label:
 	label.add_theme_font_size_override("font_size", font_size)
 	return label
 
+## Mostra o enunciado matemático renderizado a partir de LaTeX.
+func _set_equation(latex: String) -> void:
+	equation.text = "[center]%s[/center]" % MATH_LATEX.math(latex)
+	if equation_view != null:
+		equation_view.set_latex(latex, equation_view.font_size)
+
+func _create_math_keypad(parent: VBoxContainer) -> void:
+	var keypad_title := Label.new()
+	keypad_title.text = Icons.with("keyboard", "Teclado matemático")
+	keypad_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	keypad_title.add_theme_font_size_override("font_size", 15)
+	keypad_title.add_theme_color_override("font_color", Color("#a9b8cc"))
+	parent.add_child(keypad_title)
+
+	var grid := GridContainer.new()
+	grid.name = "MathKeypad"
+	grid.columns = 7
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	parent.add_child(grid)
+
+	var rows := [
+		["7", "8", "9", "/", "(", ")", "⌫"],
+		["4", "5", "6", "*", "x", "y", "C"],
+		["1", "2", "3", "-", "√", "^", "\\"],
+		["0", ".", ",", "+", "∞", "≤", "≥"],
+		["{", "}", "R", "[", "]", "π", " "],
+		["∈", "∪", "∩", "≠", "±", "∅", "✓"],
+	]
+	for row in rows:
+		for key in row:
+			var button := Button.new()
+			button.text = key if key != " " else "␣"
+			if key == "⌫":
+				button.text = Icons.glyph("arrow-left")
+			if key == "✓":
+				button.text = Icons.glyph("check")
+				button.tooltip_text = "Enviar resposta"
+				button.add_theme_color_override("font_color", Color("#ffcb59"))
+			button.custom_minimum_size = Vector2(46, 34)
+			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			button.focus_mode = Control.FOCUS_NONE
+			button.add_theme_font_size_override("font_size", 18)
+			button.pressed.connect(_keypad_press.bind(key))
+			grid.add_child(button)
+
+func _keypad_press(symbol: String) -> void:
+	if answered or not answer.editable:
+		return
+	if symbol == "✓":
+		_submit(answer.text)
+		return
+	if symbol == "⌫":
+		if answer.text.length() > 0:
+			answer.text = answer.text.substr(0, answer.text.length() - 1)
+	elif symbol == "C":
+		answer.clear()
+	elif answer.text.length() < answer.max_length:
+		answer.text += symbol
+	answer.caret_column = answer.text.length()
+	answer.grab_focus()
+
+## Ajusta o tamanho do enunciado (RichTextLabel usa "normal_font_size").
+func _set_equation_size(px: int) -> void:
+	for key in ["normal_font_size", "bold_font_size", "italics_font_size", "mono_font_size"]:
+		equation.add_theme_font_size_override(key, px)
+	if equation_view != null:
+		equation_view.font_size = px
+		equation_view.queue_redraw()
+
 func start(weapon_manager: WeaponManager, opened_chest: Sprite2D) -> void:
 	manager = weapon_manager
 	target = opened_chest
@@ -86,33 +218,495 @@ func start(weapon_manager: WeaponManager, opened_chest: Sprite2D) -> void:
 	title.text = "Desafio do mimic"
 	instructions.text = "Encontre um valor inteiro de x."
 	icon.texture = opened_chest.texture
-	answer.placeholder_text = "Valor de x"
-	equation.add_theme_font_size_override("font_size", 36)
+	answer.placeholder_text = "Digite ou use o teclado"
+	_set_equation_size(36)
 	_generate_equation()
-	_open("Uma tentativa. Acertar concede poder ×10 por 30 segundos.")
+	_open(_rules_text("Acertar concede poder ×%.1f por %d segundos." % [WeaponManager.MIMIC_POWER_MULTIPLIER, int(WeaponManager.MIMIC_BOOST_DURATION)]))
 
 func start_station(kind: String, station: Sprite2D, reward: Callable) -> void:
 	manager = null
 	target = station
 	station_reward = reward
 	icon.texture = station.texture
-	answer.placeholder_text = "Resposta inteira"
-	equation.add_theme_font_size_override("font_size", 30)
+	answer.placeholder_text = "Digite ou use o teclado"
+	_set_equation_size(30)
 	_generate_station_problem(kind)
-	_open("Uma tentativa. Acertar concede 1 ponto de habilidade.")
+	_open(_rules_text("Acertar concede 1 ponto de habilidade."))
+
+func _rules_text(reward_text: String) -> String:
+	return "O 1º erro custa %d de vida e aumenta +%d a cada erro. Você tem %d tentativas; errar todas deixa você com 1 de vida.\n%s" % [
+		int(round(BalanceConfig.math_error_hp_cost)), int(round(BalanceConfig.math_error_hp_step)), _attempts_available(), reward_text]
 
 func _open(reward_text: String) -> void:
 	answered = false
 	was_correct = false
+	error_count = 0
+	title.text = Icons.with("brain-circuit", title.text)
+	instructions.text = Icons.with("circle-help", instructions.text)
 	feedback.text = reward_text
+	feedback.add_theme_color_override("font_color", Color("#d7e0ee"))
 	answer.clear()
 	answer.editable = true
-	action_button.text = "Responder"
+	action_button.text = Icons.with("check", "Responder")
+	_paused_before_open = get_tree().paused
 	get_tree().paused = true
 	show()
 	answer.grab_focus()
 
 func _generate_station_problem(kind: String) -> void:
+	# Get current quarter's math type
+	var qm := get_node_or_null("/root/QuarterManager")
+	var math_type: String = "coordinates"
+	if qm:
+		# Use station position to determine quarter, then get math type
+		var station_pos := target.global_position if is_instance_valid(target) else Vector2.ZERO
+		math_type = qm.get_current_math_type(station_pos)
+
+	# Map math type to challenge
+	match math_type:
+		"Funções (f(x), domínio, imagem, composição)":
+			_generate_function_problem()
+		"Limites (lim x→a, ∞, indeterminações)":
+			_generate_limit_problem()
+		"Derivadas (definição, regras, aplicações)":
+			_generate_derivative_problem()
+		"Integrais (indefinida, definida, TFC)":
+			_generate_integral_problem()
+		_:  # Fallback to original types
+			_generate_legacy_problem(kind)
+
+# --- Helpers de formatação matemática -------------------------------------
+
+func _num_str(value: float) -> String:
+	if is_equal_approx(value, roundf(value)):
+		return str(int(roundf(value)))
+	return "%.2f" % value
+
+func _gcd(a: int, b: int) -> int:
+	a = absi(a)
+	b = absi(b)
+	while b != 0:
+		var t := b
+		b = a % b
+		a = t
+	return maxi(1, a)
+
+func _fraction(num: int, den: int) -> String:
+	if den == 0:
+		return "indefinido"
+	var g := _gcd(num, den)
+	num /= g
+	den /= g
+	if den == 1:
+		return str(num)
+	return "%d/%d" % [num, den]
+
+## Converte {grau: coeficiente} para o formato do FunctionGraph
+## (índice 0 = maior grau).
+func _poly_coeffs(terms: Dictionary) -> Array[float]:
+	var max_deg := 0
+	for d in terms:
+		max_deg = maxi(max_deg, int(d))
+	var out: Array[float] = []
+	out.resize(max_deg + 1)
+	out.fill(0.0)
+	for d in terms:
+		out[max_deg - int(d)] = float(terms[d])
+	return out
+
+func _join_terms(terms: Array[String]) -> String:
+	var out := ""
+	for term in terms:
+		if term == "":
+			continue
+		if out == "":
+			out = term
+		elif term.begins_with("−"):
+			out += " − " + term.substr(1)
+		else:
+			out += " + " + term
+	return out
+
+## ∫ coef·x^degree dx, como string.
+func _integral_term(coef: int, degree: int) -> String:
+	var new_degree := degree + 1
+	var g := _gcd(coef, new_degree)
+	var num := coef / g
+	var den := new_degree / g
+	var var_part := "x" if new_degree == 1 else ("x²" if new_degree == 2 else "x^%d" % new_degree)
+	if den == 1:
+		if num == 1:
+			return var_part
+		if num == -1:
+			return "−" + var_part
+		if num < 0:
+			return "−%d%s" % [-num, var_part]
+		return "%d%s" % [num, var_part]
+	if num == 1:
+		return "1/%d %s" % [den, var_part]
+	if num == -1:
+		return "−1/%d %s" % [den, var_part]
+	if num < 0:
+		return "−%d/%d %s" % [-num, den, var_part]
+	return "%d/%d %s" % [num, den, var_part]
+
+# --- Variantes em LaTeX (exibidas pelo RichTextLabel) ---------------------
+
+## terms: {grau: coeficiente}. Ex.: {2: 1.0, 0: -3.0} → "x^{2} − 3".
+func _poly_latex(terms: Dictionary) -> String:
+	var degrees := terms.keys()
+	degrees.sort()
+	degrees.reverse()
+	var out := ""
+	for d in degrees:
+		var coef: float = float(terms[d])
+		if is_zero_approx(coef):
+			continue
+		var mag := absf(coef)
+		var body: String
+		if int(d) == 0:
+			body = _num_str(mag)
+		else:
+			var var_part := "x" if int(d) == 1 else "x^{%d}" % int(d)
+			body = var_part if is_equal_approx(mag, 1.0) else _num_str(mag) + var_part
+		if out == "":
+			out = ("−" if coef < 0.0 else "") + body
+		else:
+			out += (" − " if coef < 0.0 else " + ") + body
+	return out if out != "" else "0"
+
+## "x − a" (ou "x + |a|" para a negativo), usado em domínios e limites.
+func _x_minus_latex(a: int) -> String:
+	if a == 0:
+		return "x"
+	return "x %s %d" % ["−" if a > 0 else "+", absi(a)]
+
+## Termo com sinal explícito para somar a uma expressão: " + 8", " − 8" ou "".
+func _signed_latex(value: int) -> String:
+	if value == 0:
+		return ""
+	return (" − %d" if value < 0 else " + %d") % absi(value)
+
+## Converte expressões simples ("x²-3", "2x+1") para LaTeX.
+func _expr_latex(expr: String) -> String:
+	return expr.replace("²", "^{2}").replace("-", " − ")
+
+func _binomial(n: int, k: int) -> int:
+	var result := 1
+	for i in range(k):
+		result = result * (n - i) / (i + 1)
+	return result
+
+## (m·x + k)^n expandido em {grau: coeficiente}.
+func _expand_power(m: int, k: int, n: int) -> Dictionary:
+	var terms := {}
+	for j in range(n + 1):
+		var coef := float(_binomial(n, j)) * pow(float(m), float(j)) * pow(float(k), float(n - j))
+		terms[j] = terms.get(j, 0.0) + coef
+	return terms
+
+func _generate_function_problem() -> void:
+	var problem_type := randi_range(0, 3)
+	match problem_type:
+		0:  # f(x) evaluation
+			title.text = "Funções — Avaliação"
+			instructions.text = "Calcule f(x) para o valor dado."
+			var a := randi_range(-5, 5)
+			var b := randi_range(-5, 5)
+			var c := randi_range(-5, 5)
+			var x_val := randi_range(-5, 5)
+			if a == 0 and b == 0:
+				a = 1
+			var result := a * x_val * x_val + b * x_val + c
+			_set_equation("f(x) = %s \\quad x = %d" % [_poly_latex({2: float(a), 1: float(b), 0: float(c)}), x_val])
+			solutions = [result]
+			# Setup graph
+			graph.set_polynomial([float(a), float(b), float(c)], float(x_val))
+		1:  # Domain
+			title.text = "Funções — Domínio"
+			instructions.text = "Qual é o domínio da função? (Responda: R para todos os reais, ou excluindo valores)"
+			var denom_type := randi_range(0, 2)
+			match denom_type:
+				0:  # 1/(x-a)
+					var a := randi_range(-5, 5)
+					_set_equation("f(x) = \\frac{1}{%s}" % _x_minus_latex(a))
+					solutions = ["R \\ {%d}" % a]
+					graph.set_rational([1.0], [1.0, float(-a)])
+				1:  # sqrt(x-a)
+					var a := randi_range(-5, 5)
+					_set_equation("f(x) = \\sqrt{%s}" % _x_minus_latex(a))
+					solutions = ["x ≥ %d" % a]
+					graph.set_sqrt(float(a), false)
+				2:  # 1/sqrt(x-a)
+					var a := randi_range(-5, 5)
+					_set_equation("f(x) = \\frac{1}{\\sqrt{%s}}" % _x_minus_latex(a))
+					solutions = ["x > %d" % a]
+					graph.set_sqrt(float(a), true)
+		2:  # Composition f(g(x))
+			title.text = "Funções — Composição"
+			instructions.text = "Calcule f(g(x)) para o x dado."
+			var f_type := randi_range(0, 2)
+			var g_type := randi_range(0, 2)
+			var x_val := randi_range(-3, 3)
+			var f_str: String
+			var g_str: String
+			var f_func: Callable
+			var g_func: Callable
+			match f_type:
+				0: f_str = "2x+1"; f_func = func(x): return 2*x+1
+				1: f_str = "x²-3"; f_func = func(x): return x*x-3
+				2: f_str = "3x"; f_func = func(x): return 3*x
+			match g_type:
+				0: g_str = "x+2"; g_func = func(x): return x+2
+				1: g_str = "x-1"; g_func = func(x): return x-1
+				2: g_str = "2x"; g_func = func(x): return 2*x
+			_set_equation("f(x) = %s \\\\ g(x) = %s \\\\ f(g(%d)) = ?" % [_expr_latex(f_str), _expr_latex(g_str), x_val])
+			solutions = [f_func.call(g_func.call(x_val))]
+			graph.set_composite(f_func, g_func, float(x_val), f_str, g_str)
+		3:  # Image/Range
+			title.text = "Funções — Imagem"
+			instructions.text = "Qual é o valor mínimo de f(x)? (arredonde para o inteiro mais próximo)"
+			var a := randi_range(1, 3)
+			var b := randi_range(-6, 6)
+			var c := randi_range(-5, 5)
+			_set_equation("f(x) = %s" % _poly_latex({2: float(a), 1: float(b), 0: float(c)}))
+			# Vertex at x = -b/(2a)
+			var vertex_x := -b / (2.0 * a)
+			var min_val := a * vertex_x * vertex_x + b * vertex_x + c
+			solutions = [int(round(min_val))]
+			graph.set_polynomial([float(a), float(b), float(c)], vertex_x)
+
+func _generate_limit_problem() -> void:
+	var problem_type := randi_range(0, 3)
+	match problem_type:
+		0:  # Limit at point
+			title.text = "Limites — Ponto finito"
+			instructions.text = "Calcule o limite."
+			var a := randi_range(-5, 5)
+			var limit_type := randi_range(0, 3)
+			match limit_type:
+				0:  # (x²-a²)/(x-a)
+					_set_equation("\\lim_{x \\to %d} \\frac{x^{2}%s}{%s}" % [a, _signed_latex(-a*a), _x_minus_latex(a)])
+					solutions = [2 * a]
+					graph.set_limit([1.0, 0.0, float(-a*a)], [1.0, float(-a)], float(a))
+				1:  # (x³-a³)/(x-a)
+					_set_equation("\\lim_{x \\to %d} \\frac{x^{3}%s}{%s}" % [a, _signed_latex(-a*a*a), _x_minus_latex(a)])
+					solutions = [3 * a * a]
+					graph.set_limit([1.0, 0.0, 0.0, float(-a*a*a)], [1.0, float(-a)], float(a))
+				2:  # (sqrt(x+a) - sqrt(a)) / x → 1/(2√a)
+					# Quadrados perfeitos: a resposta vira uma fração simples.
+					var roots := [1, 4, 9, 16]
+					a = roots[randi_range(0, roots.size() - 1)]
+					_set_equation("\\lim_{x \\to 0} \\frac{\\sqrt{x + %d} - \\sqrt{%d}}{x}" % [a, a])
+					solutions = [_fraction(1, 2 * int(sqrt(float(a))))]
+					var a_f := float(a)
+					graph.set_limit_callable(func(x: float) -> float:
+						if absf(x) < 0.0001 or x + a_f < 0.0:
+							return NAN
+						return (sqrt(x + a_f) - sqrt(a_f)) / x,
+						0.0, [0.0])
+				3:  # sin(x)/x style - (sin(ax))/x
+					a = randi_range(1, 3)
+					_set_equation("\\lim_{x \\to 0} \\frac{\\sin(%dx)}{x}" % a)
+					solutions = [a]
+					var a_f := float(a)
+					graph.set_limit_callable(func(x: float) -> float:
+						if absf(x) < 0.0001:
+							return NAN
+						return sin(a_f * x) / x,
+						0.0, [0.0])
+		1:  # Limit at infinity
+			title.text = "Limites — Infinito"
+			instructions.text = "Calcule o limite no infinito."
+			var deg_num := randi_range(1, 3)
+			var deg_den := randi_range(1, 3)
+			var coeffs_num: Array[int] = []
+			for _i in range(deg_num + 1):
+				coeffs_num.append(randi_range(1, 5))
+			var coeffs_den: Array[int] = []
+			for _i in range(deg_den + 1):
+				coeffs_den.append(randi_range(1, 5))
+			var num_terms := {}
+			for i in range(deg_num + 1):
+				num_terms[deg_num - i] = float(coeffs_num[i])
+			var den_terms := {}
+			for i in range(deg_den + 1):
+				den_terms[deg_den - i] = float(coeffs_den[i])
+			_set_equation("\\lim_{x \\to \\infty} \\frac{%s}{%s}" % [_poly_latex(num_terms), _poly_latex(den_terms)])
+			if deg_num < deg_den:
+				solutions = [0]
+			elif deg_num > deg_den:
+				solutions = ["∞"]
+			else:
+				if coeffs_num[0] % coeffs_den[0] == 0:
+					solutions = [coeffs_num[0] / coeffs_den[0]]
+				else:
+					solutions = [_fraction(coeffs_num[0], coeffs_den[0])]
+			# Convert to float arrays
+			var num_floats: Array[float] = []
+			for c in coeffs_num:
+				num_floats.append(float(c))
+			var den_floats: Array[float] = []
+			for c in coeffs_den:
+				den_floats.append(float(c))
+			graph.set_limit(num_floats, den_floats, 0.0, true)
+		2:  # Indeterminate form 0/0
+			title.text = "Limites — Forma 0/0"
+			instructions.text = "Resolva a indeterminação."
+			var a := randi_range(-5, 5)
+			var b := randi_range(1, 5)
+			# (x - a)(x + a + b) = x² + bx - a(a + b) → simplifica para x + a + b, em x = a vale 2a + b.
+			var c_coeff := -a * (a + b)
+			_set_equation("\\lim_{x \\to %d} \\frac{%s}{%s}" % [a, _poly_latex({2: 1.0, 1: float(b), 0: float(c_coeff)}), _x_minus_latex(a)])
+			solutions = [2*a + b]
+			graph.set_limit([1.0, float(b), float(c_coeff)], [1.0, float(-a)], float(a))
+		3:  # Limit of rational function
+			title.text = "Limites — Função racional"
+			instructions.text = "Calcule o limite."
+			var a := randi_range(-5, 5)
+			var b := randi_range(1, 5)
+			var c := randi_range(-5, 5)
+			_set_equation("\\lim_{x \\to %d} \\frac{%s}{%s}" % [a, _poly_latex({2: 1.0, 1: float(b), 0: float(c)}), _x_minus_latex(a)])
+			# Check if x-a is factor
+			var num_at_a := a*a + b*a + c
+			if num_at_a == 0:
+				solutions = [2 * a + b]
+			else:
+				solutions = ["não existe (infinito)"]
+			graph.set_limit([1.0, float(b), float(c)], [1.0, float(-a)], float(a))
+
+func _generate_derivative_problem() -> void:
+	var problem_type := randi_range(0, 3)
+	match problem_type:
+		0:  # Power rule
+			title.text = "Derivadas — Regra da potência"
+			instructions.text = "Derive f(x) e calcule f'(x) no ponto dado."
+			var n := randi_range(2, 5)
+			var coeff := randi_range(1, 4)
+			var x_val := randi_range(-3, 3)
+			_set_equation("f(x) = %dx^{%d} \\\\ f'(%d) = ?" % [coeff, n, x_val])
+			var deriv := coeff * n
+			for i in range(n - 1):
+				deriv *= x_val
+			solutions = [deriv]
+			# Coefficients: [coeff, 0, ..., 0] for x^n
+			var coeffs: Array[float] = [float(coeff)]
+			for _i in range(n):
+				coeffs.append(0.0)
+			graph.set_derivative(coeffs, 1, float(x_val))
+		1:  # Sum/difference rule
+			title.text = "Derivadas — Soma/Diferença"
+			instructions.text = "Derive e avalie no ponto."
+			var a := randi_range(1, 4)
+			var b := randi_range(-4, 4)
+			var c := randi_range(1, 4)
+			var n := randi_range(2, 4)
+			var x_val := randi_range(-3, 3)
+			# Build polynomial: a x² + b x + c x^n (mesmo grau é somado)
+			var terms := {2: float(a), 1: float(b)}
+			terms[n] = terms.get(n, 0.0) + float(c)
+			_set_equation("f(x) = %s \\\\ f'(%d) = ?" % [_poly_latex(terms), x_val])
+			# f'(x) = 2ax + b + c*n*x^(n-1)
+			var result := 2*a*x_val + b
+			var term := c * n
+			for i in range(n - 1):
+				term *= x_val
+			result += term
+			solutions = [result]
+			graph.set_derivative(_poly_coeffs(terms), 1, float(x_val))
+		2:  # Product rule
+			title.text = "Derivadas — Regra do produto"
+			instructions.text = "Use a regra do produto: (uv)' = u'v + uv'."
+			var a := randi_range(1, 3)
+			var b := randi_range(1, 3)
+			var x_val := randi_range(-2, 2)
+			_set_equation("f(x) = (%dx) \\cdot (x^{2} + %d) \\\\ f'(%d) = ?" % [a, b, x_val])
+			# u = ax, u' = a; v = x²+b, v' = 2x
+			# f'(x) = a(x²+b) + ax(2x) = ax² + ab + 2ax² = 3ax² + ab
+			var result := 3*a*x_val*x_val + a*b
+			solutions = [result]
+			# f(x) = ax * (x²+b) = ax³ + abx
+			var coeffs: Array[float] = [float(a), 0.0, float(a*b), 0.0]
+			graph.set_derivative(coeffs, 1, float(x_val))
+		3:  # Chain rule
+			title.text = "Derivadas — Regra da cadeia"
+			instructions.text = "Use a regra da cadeia."
+			var n := randi_range(2, 4)
+			var inner_coeff := randi_range(1, 3)
+			var inner_const := randi_range(-3, 3)
+			var x_val := randi_range(-2, 2)
+			_set_equation("f(x) = (%dx %s %d)^{%d} \\\\ f'(%d) = ?" % [inner_coeff, "+" if inner_const >= 0 else "−", abs(inner_const), n, x_val])
+			# u = inner_coeff*x + inner_const, f = u^n
+			# f' = n*u^(n-1) * inner_coeff
+			var u := inner_coeff*x_val + inner_const
+			var result := n
+			for i in range(n - 1):
+				result *= u
+			result *= inner_coeff
+			solutions = [result]
+			# (m·x + k)^n expandido para o gráfico (sem placeholder).
+			graph.set_derivative(_poly_coeffs(_expand_power(inner_coeff, inner_const, n)), 1, float(x_val))
+
+func _generate_integral_problem() -> void:
+	var problem_type := randi_range(0, 3)
+	match problem_type:
+		0:  # Power rule integral
+			title.text = "Integrais — Regra da potência"
+			instructions.text = "Calcule a integral indefinida (omitir +C)."
+			var n := randi_range(1, 4)
+			var coeff := randi_range(1, 4)
+			_set_equation("\\int %s \\, dx" % _poly_latex({n: float(coeff)}))
+			# ∫ c·x^n dx = c/(n+1)·x^(n+1)
+			solutions = [_integral_term(coeff, n)]
+			graph.set_integral(_poly_coeffs({n: float(coeff)}), 0.0, 2.0, false)
+		1:  # Sum rule integral
+			title.text = "Integrais — Soma"
+			instructions.text = "Calcule a integral."
+			var a := randi_range(1, 3)
+			var b := randi_range(-3, 3)
+			var c := randi_range(1, 3)
+			_set_equation("\\int (%s) \\, dx" % _poly_latex({2: float(a), 1: float(b), 0: float(c)}))
+			# ∫ (a x² + b x + c) dx = a/3 x³ + b/2 x² + c x
+			var parts: Array[String] = []
+			parts.append(_integral_term(a, 2))
+			if b != 0:
+				parts.append(_integral_term(b, 1))
+			parts.append(_integral_term(c, 0))
+			solutions = [_join_terms(parts)]
+			graph.set_integral(_poly_coeffs({2: float(a), 1: float(b), 0: float(c)}), 0.0, 2.0, false)
+		2:  # Definite integral (FTC)
+			title.text = "Integrais — TFC (Integral definida)"
+			instructions.text = "Calcule a integral definida."
+			var a := randi_range(1, 3)
+			var b := randi_range(-3, 3)
+			var c := randi_range(0, 3)
+			var lower := randi_range(0, 2)
+			var upper := lower + randi_range(1, 3)
+			_set_equation("\\int_{%d}^{%d} (%s) \\, dx" % [lower, upper, _poly_latex({2: float(a), 1: float(b), 0: float(c)})])
+			# F(x) = a/3 x³ + b/2 x² + c x = (2a x³ + 3b x² + 6c x) / 6
+			var num := 2 * a * (upper * upper * upper - lower * lower * lower) + 3 * b * (upper * upper - lower * lower) + 6 * c * (upper - lower)
+			if num % 6 == 0:
+				solutions = [num / 6]
+			else:
+				solutions = [_fraction(num, 6)]
+			# Graph with shaded area
+			graph.set_integral(_poly_coeffs({2: float(a), 1: float(b), 0: float(c)}), float(lower), float(upper), true)
+		3:  # Area under curve
+			title.text = "Integrais — Área"
+			instructions.text = "Área sob a curva no intervalo."
+			var a := randi_range(1, 3)
+			var lower := 0
+			var upper := randi_range(2, 5)
+			_set_equation("\\int_{%d}^{%d} %s \\, dx" % [lower, upper, _poly_latex({1: float(a)})])
+			var result := a/2.0 * (upper*upper - lower*lower)
+			if is_equal_approx(result, roundf(result)):
+				solutions = [int(roundf(result))]
+			else:
+				solutions = [_fraction(a * upper * upper, 2)]
+			# Graph with shaded area
+			graph.set_integral(_poly_coeffs({1: float(a)}), float(lower), float(upper), true)
+
+func _generate_legacy_problem(kind: String) -> void:
 	match kind:
 		"coordinates":
 			title.text = "Plano cartesiano"
@@ -121,29 +715,33 @@ func _generate_station_problem(kind: String) -> void:
 			var y := randi_range(-8, 8)
 			var move_x := randi_range(-6, 6)
 			var move_y := randi_range(2, 7) * (-1 if randi_range(0, 1) == 0 else 1)
-			equation.text = "(%d, %d) + (%d, %d)" % [x, y, move_x, move_y]
+			_set_equation("(%d, %d) + (%d, %d)" % [x, y, move_x, move_y])
 			solutions = [y + move_y]
+			graph.set_polynomial([0.0, 0.0, 0.0])
 		"pythagoras":
 			title.text = "Teorema de Pitágoras"
 			instructions.text = "Qual é a hipotenusa deste triângulo retângulo?"
 			var triplet: Vector3i = [Vector3i(3, 4, 5), Vector3i(5, 12, 13), Vector3i(8, 15, 17)].pick_random()
 			var scale := randi_range(1, 3)
-			equation.text = "Catetos de %d e %d" % [triplet.x * scale, triplet.y * scale]
+			_set_equation("\\text{Catetos de } %d \\text{ e } %d" % [triplet.x * scale, triplet.y * scale])
 			solutions = [triplet.z * scale]
+			graph.set_polynomial([0.0, 0.0, 0.0])
 		"progression":
 			title.text = "Progressão aritmética"
 			instructions.text = "Qual é o próximo termo da sequência?"
 			var first := randi_range(-10, 12)
 			var step := randi_range(2, 8) * (-1 if randi_range(0, 1) == 0 else 1)
-			equation.text = "%d, %d, %d, %d, …" % [first, first + step, first + 2 * step, first + 3 * step]
+			_set_equation("%d, %d, %d, %d, \\ldots" % [first, first + step, first + 2 * step, first + 3 * step])
 			solutions = [first + 4 * step]
+			graph.set_polynomial([0.0, 0.0, 0.0])
 		"system":
 			title.text = "Sistema de equações"
 			instructions.text = "Qual é o valor inteiro de x?"
 			var x := randi_range(-9, 9)
 			var y := randi_range(-9, 9)
-			equation.text = "x + y = %d\nx − y = %d" % [x + y, x - y]
+			_set_equation("x + y = %d \\\\ x - y = %d" % [x + y, x - y])
 			solutions = [x]
+			graph.set_polynomial([0.0, 0.0, 0.0])
 
 func _generate_equation() -> void:
 	var first_root := randi_range(-8, 8)
@@ -151,12 +749,14 @@ func _generate_equation() -> void:
 		var factor := randi_range(2, 9)
 		coefficients = [0, factor, -factor * first_root]
 		solutions = [first_root]
-		equation.text = "%dx%s = 0" % [factor, _term(coefficients[2])]
+		_set_equation("%dx%s = 0" % [factor, _term(coefficients[2])])
 	else:
 		var second_root := wrapi(first_root + randi_range(1, 16), -8, 9)
 		coefficients = [1, -(first_root + second_root), first_root * second_root]
 		solutions = [first_root, second_root]
-		equation.text = "x²%s%s = 0" % [_term(coefficients[1], "x"), _term(coefficients[2])]
+		_set_equation("x^{2}%s%s = 0" % [_term(coefficients[1], "x"), _term(coefficients[2])])
+	# Graph the quadratic
+	graph.set_polynomial([float(coefficients[0]), float(coefficients[1]), float(coefficients[2])])
 
 func _term(coefficient: int, suffix: String = "") -> String:
 	if coefficient == 0:
@@ -165,33 +765,170 @@ func _term(coefficient: int, suffix: String = "") -> String:
 	var value := "" if magnitude == 1 and not suffix.is_empty() else str(magnitude)
 	return (" − " if coefficient < 0 else " + ") + value + suffix
 
+func _normalize(text: String) -> String:
+	var out := text.strip_edges().to_lower()
+	out = out.replace("−", "-").replace("–", "-").replace("—", "-")
+	out = out.replace(" ", "").replace("\t", "")
+	out = out.replace(",", ".")
+	out = out.replace("√", "sqrt")
+	out = out.replace("∞", "inf")
+	out = out.replace("²", "^2").replace("³", "^3").replace("⁴", "^4")
+	out = out.replace("≥", ">=").replace("≤", "<=")
+	out = out.replace("ã", "a").replace("á", "a").replace("à", "a").replace("â", "a")
+	out = out.replace("é", "e").replace("ê", "e").replace("í", "i")
+	out = out.replace("ó", "o").replace("ô", "o").replace("õ", "o")
+	out = out.replace("ú", "u").replace("ç", "c")
+	return out
+
+## Aceita inteiros, decimais e frações ("3/2", "-1/4").
+func _parse_numeric(text: String) -> float:
+	var t := _normalize(text)
+	if t == "":
+		return NAN
+	if "/" in t:
+		var parts := t.split("/")
+		if parts.size() == 2 and parts[0].is_valid_float() and parts[1].is_valid_float():
+			var den := parts[1].to_float()
+			if not is_zero_approx(den):
+				return parts[0].to_float() / den
+		return NAN
+	if t.is_valid_float():
+		return t.to_float()
+	return NAN
+
+func _answers_match(user_text: String, solution) -> bool:
+	if typeof(solution) == TYPE_INT or typeof(solution) == TYPE_FLOAT:
+		var numeric := _parse_numeric(user_text)
+		return not is_nan(numeric) and is_equal_approx(numeric, float(solution))
+	var user_clean := _normalize(user_text)
+	var sol_clean := _normalize(str(solution))
+	if user_clean == sol_clean:
+		return true
+	# Respostas fracionárias aceitam a forma decimal e vice-versa.
+	var user_num := _parse_numeric(user_clean)
+	var sol_num := _parse_numeric(sol_clean)
+	if not is_nan(user_num) and not is_nan(sol_num):
+		return is_equal_approx(user_num, sol_num)
+	return _symbolic_alias_match(user_clean, sol_clean)
+
+func _symbolic_alias_match(user_clean: String, sol_clean: String) -> bool:
+	if sol_clean == "inf":
+		return user_clean in ["inf", "+inf", "infinito", "+infinito", "infinity"]
+	if sol_clean in ["naoexiste", "naoexiste(infinito)", "∅"]:
+		return user_clean in ["naoexiste", "inexistente", "infinito", "inf", "∅", "naoexiste(infinito)"]
+	if sol_clean.begins_with("r\\{"):
+		var inside := sol_clean.substr(3, sol_clean.length() - 4)
+		for form in ["r\\{%s}" % inside, "r-{%s}" % inside, "r/{%s}" % inside,
+				"x!=%s" % inside, "x≠%s" % inside, "r-%s" % inside]:
+			if user_clean == form:
+				return true
+	if sol_clean.begins_with("x>="):
+		var value := sol_clean.substr(3)
+		for form in ["x>=%s" % value, "[%s,+inf)" % value, "[%s,inf)" % value]:
+			if user_clean == form:
+				return true
+	if sol_clean.begins_with("x>"):
+		var value := sol_clean.substr(2)
+		for form in ["x>%s" % value, "(%s,+inf)" % value, "(%s,inf)" % value]:
+			if user_clean == form:
+				return true
+	return false
+
+func _find_player() -> Node:
+	if is_instance_valid(manager) and is_instance_valid(manager.player):
+		return manager.player
+	return get_tree().get_first_node_in_group("player")
+
+func _current_hp() -> float:
+	var p := _find_player()
+	if p == null or not ("current_hp" in p):
+		return 0.0
+	return float(p.current_hp)
+
+func _current_error_cost() -> float:
+	return BalanceConfig.math_error_hp_cost + float(error_count) * BalanceConfig.math_error_hp_step
+
+## Quantas respostas erradas a vida atual ainda permite antes de chegar a 1.
+## Quanto mais vida o personagem tiver, mais tentativas ele ganha.
+func _attempts_available() -> int:
+	var hp := _current_hp()
+	if hp <= 1.0:
+		return 1
+	var remaining := hp - 1.0
+	var count := 0
+	var step := error_count
+	while remaining > 0.0 and count < 100:
+		var cost := BalanceConfig.math_error_hp_cost + float(step) * BalanceConfig.math_error_hp_step
+		remaining -= cost
+		count += 1
+		step += 1
+	return maxi(1, count)
+
+## Gasta vida real do personagem. Nunca deixa abaixo de 1.
+func _apply_error_penalty() -> float:
+	var cost := _current_error_cost()
+	error_count += 1
+	var p := _find_player()
+	if p == null or not ("current_hp" in p) or not ("max_hp" in p) or not p.has_signal("hp_changed"):
+		return 0.0
+	var before: float = p.current_hp
+	var after := maxf(1.0, before - cost)
+	p.current_hp = after
+	p.hp_changed.emit(after, p.max_hp)
+	return before - after
+
+func _wrong_answer_text() -> String:
+	if solutions.size() == 1:
+		return "A resposta era %s." % str(solutions[0])
+	var sol_strs: Array[String] = []
+	for s in solutions:
+		sol_strs.append(str(s))
+	return "As soluções eram %s." % ", ".join(sol_strs)
+
 func _submit(text: String) -> void:
 	if answered or not visible:
 		return
-	var value := text.strip_edges().replace("−", "-")
-	if not value.is_valid_int():
-		feedback.text = "Digite um número inteiro, como −3, 0 ou 5."
+	var value := text.strip_edges()
+	if value == "":
+		feedback.text = "Digite uma resposta."
 		answer.grab_focus()
 		return
-	answered = true
-	was_correct = solutions.has(value.to_int())
+	was_correct = false
+	for sol in solutions:
+		if _answers_match(value, sol):
+			was_correct = true
+			break
 	if was_correct:
-		var shop := MetaShop.new()
-		shop.load_data()
-		shop.grant_knowledge()
-		shop.free()
+		answered = true
+		MetaShop.acquire().grant_knowledge()
+		feedback.add_theme_color_override("font_color", Color("#8fe6a8"))
 		if is_instance_valid(manager):
 			manager.grant_mimic_boost()
-			feedback.text = "Resposta certa! Seus poderes estão ×10 por 30 segundos."
+			feedback.text = "Resposta certa! Seu poder aumentou ×%.1f por %d segundos." % [WeaponManager.MIMIC_POWER_MULTIPLIER, int(WeaponManager.MIMIC_BOOST_DURATION)]
 		else:
 			feedback.text = "Resposta certa! Você ganhou 1 ponto de habilidade."
-	elif solutions.size() == 1:
-		feedback.text = "Resposta incorreta. A resposta era %d." % solutions[0]
+		answer.editable = false
+		action_button.text = Icons.with("arrow-right", "Continuar")
+		action_button.grab_focus()
+		return
+
+	var hp_before := _current_hp()
+	var final_attempt := hp_before - _current_error_cost() <= 1.0
+	var lost := _apply_error_penalty()
+	feedback.add_theme_color_override("font_color", Color("#ff8a8a"))
+	if final_attempt:
+		answered = true
+		feedback.text = "Resposta incorreta. %s Você gastou sua última tentativa e saiu com 1 de vida." % _wrong_answer_text()
+		answer.editable = false
+		action_button.text = Icons.with("arrow-right", "Continuar")
+		action_button.grab_focus()
 	else:
-		feedback.text = "Resposta incorreta. As soluções eram %d e %d." % solutions
-	answer.editable = false
-	action_button.text = "Continuar"
-	action_button.grab_focus()
+		var loss_text := "Você perdeu %d de vida." % int(round(lost)) if lost > 0.0 else "Você já está com 1 de vida."
+		feedback.text = "Resposta incorreta. %s Próximo erro: %d de vida. Tentativas restantes: %d." % [loss_text, int(round(_current_error_cost())), _attempts_available()]
+		answer.clear()
+		answer.editable = true
+		answer.grab_focus()
+		action_button.text = Icons.with("rotate-ccw", "Tentar de novo")
 
 func _on_action_pressed() -> void:
 	if answered:
@@ -212,6 +949,7 @@ func _continue() -> void:
 	manager = null
 	station_reward = Callable()
 	hide()
-	get_tree().paused = false
+	# Restaura o estado anterior em vez de despausar sempre.
+	get_tree().paused = _paused_before_open
 	if was_correct and reward.is_valid():
 		reward.call()

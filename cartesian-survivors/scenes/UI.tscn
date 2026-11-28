@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3 uid="uid://ui_scene_uid"]
+[gd_scene load_steps=6 format=3 uid="uid://ui_scene_uid"]
 
 [ext_resource type="Script" path="res://scripts/GameUI.gd" id="1_ui"]
 [ext_resource type="Script" path="res://scripts/Minimap.gd" id="2_minimap"]
@@ -30,18 +30,6 @@ corner_radius_top_left = 6
 corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_objective_bg"]
-bg_color = Color(0.055, 0.075, 0.12, 0.94)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.95, 0.66, 0.18, 0.95)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
 
 [node name="GameUI" type="Control"]
 layout_mode = 3
@@ -128,43 +116,6 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.9, 0.4, 0.4, 1)
 text = "Eliminações: 0"
 
-[node name="ObjectivePanel" type="PanelContainer" parent="CanvasLayer"]
-anchors_preset = 10
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -390.0
-offset_top = 82.0
-offset_right = 390.0
-offset_bottom = 164.0
-grow_horizontal = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_objective_bg")
-
-[node name="Margin" type="MarginContainer" parent="CanvasLayer/ObjectivePanel"]
-layout_mode = 2
-theme_override_constants/margin_left = 18
-theme_override_constants/margin_top = 10
-theme_override_constants/margin_right = 18
-theme_override_constants/margin_bottom = 10
-
-[node name="VBox" type="VBoxContainer" parent="CanvasLayer/ObjectivePanel/Margin"]
-layout_mode = 2
-theme_override_constants/separation = 4
-
-[node name="Title" type="Label" parent="CanvasLayer/ObjectivePanel/Margin/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.78, 0.3, 1)
-theme_override_font_sizes/font_size = 17
-text = "OBJETIVO — Q1 — FUNÇÕES"
-horizontal_alignment = 1
-
-[node name="Text" type="Label" parent="CanvasLayer/ObjectivePanel/Margin/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.92, 0.95, 1, 1)
-theme_override_font_sizes/font_size = 14
-text = "1. Encontre a estação  •  2. Resolva a equação  •  3. Derrote o boss"
-horizontal_alignment = 1
-autowrap_mode = 2
-
 [node name="Minimap" type="Control" parent="CanvasLayer"]
 layout_mode = 3
 anchors_preset = 1
@@ -243,7 +194,7 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="ContentBox" type="VBoxContainer" parent="CanvasLayer/LevelUpPanel/CenterContainer"]
-custom_minimum_size = Vector2(760, 0)
+custom_minimum_size = Vector2(1600, 0)
 layout_mode = 2
 theme_override_constants/separation = 20
 
@@ -251,13 +202,18 @@ theme_override_constants/separation = 20
 layout_mode = 2
 theme_override_colors/font_color = Color(0.96, 0.84, 0.48, 1)
 theme_override_font_sizes/font_size = 30
-text = "✨ EVOLUÇÃO CARTESIANA ✨"
+text = "EVOLUÇÃO CARTESIANA"
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="UpgradeContainer" type="VBoxContainer" parent="CanvasLayer/LevelUpPanel/CenterContainer/ContentBox"]
+[node name="UpgradeContainer" type="HBoxContainer" parent="CanvasLayer/LevelUpPanel/CenterContainer/ContentBox"]
 layout_mode = 2
-theme_override_constants/separation = 15
+theme_override_constants/separation = 20
+
+[node name="AutoUpgradeButton" type="Button" parent="CanvasLayer/LevelUpPanel/CenterContainer/ContentBox"]
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+text = "Upgrade automático"
 
 
 [node name="PausePanel" type="Control" parent="CanvasLayer"]
@@ -302,6 +258,11 @@ horizontal_alignment = 1
 custom_minimum_size = Vector2(280, 52)
 layout_mode = 2
 text = "Continuar (Esc)"
+
+[node name="PauseAutoUpgradeButton" type="Button" parent="CanvasLayer/PausePanel/PauseCenter/PauseBox"]
+custom_minimum_size = Vector2(280, 52)
+layout_mode = 2
+text = "Upgrade automático: desligado"
 
 [node name="PauseRestartButton" type="Button" parent="CanvasLayer/PausePanel/PauseCenter/PauseBox"]
 custom_minimum_size = Vector2(280, 52)
@@ -348,7 +309,7 @@ theme_override_constants/separation = 20
 layout_mode = 2
 theme_override_colors/font_color = Color(0.9, 0.2, 0.2, 1)
 theme_override_font_sizes/font_size = 36
-text = "💀 FIM DE JOGO 💀"
+text = "FIM DE JOGO"
 horizontal_alignment = 1
 
 [node name="StatsLabel" type="Label" parent="CanvasLayer/GameOverPanel/CenterContainer/GameOverBox"]
@@ -374,89 +335,10 @@ theme_override_constants/separation = 20
 custom_minimum_size = Vector2(240, 55)
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
-text = "🔄 JOGAR NOVAMENTE"
+text = "JOGAR NOVAMENTE"
 
 [node name="MenuButton" type="Button" parent="CanvasLayer/GameOverPanel/CenterContainer/GameOverBox/ButtonContainer"]
 custom_minimum_size = Vector2(220, 55)
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
-text = "🏠 MENU PRINCIPAL"
-
-[node name="VictoryPanel" type="Control" parent="CanvasLayer"]
-process_mode = 3
-visible = false
-z_index = 120
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="VictoryOverlay" type="ColorRect" parent="CanvasLayer/VictoryPanel"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.02, 0.035, 0.075, 0.94)
-
-[node name="CenterContainer" type="CenterContainer" parent="CanvasLayer/VictoryPanel"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="VictoryBox" type="VBoxContainer" parent="CanvasLayer/VictoryPanel/CenterContainer"]
-custom_minimum_size = Vector2(720, 0)
-layout_mode = 2
-theme_override_constants/separation = 22
-
-[node name="Title" type="Label" parent="CanvasLayer/VictoryPanel/CenterContainer/VictoryBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.79, 0.27, 1)
-theme_override_font_sizes/font_size = 48
-text = "PARABÉNS!"
-horizontal_alignment = 1
-
-[node name="Subtitle" type="Label" parent="CanvasLayer/VictoryPanel/CenterContainer/VictoryBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
-theme_override_font_sizes/font_size = 30
-text = "Você zerou o jogo"
-horizontal_alignment = 1
-
-[node name="Message" type="Label" parent="CanvasLayer/VictoryPanel/CenterContainer/VictoryBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.66, 0.78, 0.92, 1)
-theme_override_font_sizes/font_size = 18
-text = "Os quatro bosses foram derrotados e todo o plano cartesiano foi conquistado."
-horizontal_alignment = 1
-autowrap_mode = 2
-
-[node name="StatsLabel" type="Label" parent="CanvasLayer/VictoryPanel/CenterContainer/VictoryBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.86, 0.5, 1)
-theme_override_font_sizes/font_size = 20
-text = "Tempo: 00:00  •  Eliminações: 0  •  Nível: 1"
-horizontal_alignment = 1
-
-[node name="ButtonContainer" type="HBoxContainer" parent="CanvasLayer/VictoryPanel/CenterContainer/VictoryBox"]
-layout_mode = 2
-alignment = 1
-theme_override_constants/separation = 18
-
-[node name="ContinueButton" type="Button" parent="CanvasLayer/VictoryPanel/CenterContainer/VictoryBox/ButtonContainer"]
-custom_minimum_size = Vector2(260, 58)
-layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "CONTINUAR JOGANDO"
-
-[node name="MenuButton" type="Button" parent="CanvasLayer/VictoryPanel/CenterContainer/VictoryBox/ButtonContainer"]
-custom_minimum_size = Vector2(240, 58)
-layout_mode = 2
-theme_override_font_sizes/font_size = 18
-text = "VOLTAR AO MENU"
+text = "MENU PRINCIPAL"

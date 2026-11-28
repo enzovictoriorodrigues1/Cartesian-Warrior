@@ -8,6 +8,9 @@ var lifetime: float = 0.4
 var elapsed: float = 0.0
 var hit_once: Dictionary = {}
 var repeat_timers: Dictionary = {}
+var max_hits: int = 1
+var hits_remaining: int = 1
+var area_radius_multiplier: float = 1.0
 
 func configure(weapon: StringName, shape: Shape2D, damage_value: float, direction: Vector2, speed: float, duration: float, visual_size: Vector2) -> void:
 	damage = damage_value
@@ -24,10 +27,29 @@ func configure(weapon: StringName, shape: Shape2D, damage_value: float, directio
 	collision_mask = 1
 	monitoring = true
 
+	# Apply meta upgrades (instância compartilhada: sem leitura de disco por hitbox)
+	var shop := MetaShop.acquire()
+	if weapon == &"ruler" or weapon == &"set_square":
+		max_hits = 999999
+	else:
+		max_hits = 1 + shop.get_pierce_bonus()
+	hits_remaining = max_hits
+	area_radius_multiplier = shop.get_area_radius_multiplier()
+
+	# Apply area radius multiplier to collision shape
+	if area_radius_multiplier != 1.0:
+		collision.shape = collision.shape.duplicate()
+		if collision.shape is CircleShape2D:
+			(collision.shape as CircleShape2D).radius *= area_radius_multiplier
+		elif collision.shape is RectangleShape2D:
+			(collision.shape as RectangleShape2D).size *= area_radius_multiplier
+
 func get_damage_amount() -> float:
 	return damage * float(damage_multiplier.call()) if damage_multiplier.is_valid() else damage
 
 func _physics_process(delta: float) -> void:
+	if has_meta("dropping") and bool(get_meta("dropping")):
+		return
 	elapsed += delta
 	if travel_speed > 0.0:
 		global_position += travel_direction * travel_speed * delta
@@ -39,13 +61,18 @@ func _physics_process(delta: float) -> void:
 		if is_instance_valid(center):
 			global_position = center.global_position + Vector2.from_angle(angle) * orbit_radius
 			rotation = angle + PI * 0.5
+	for key in repeat_timers.keys():
+		var remaining_wait: float = float(repeat_timers[key]) - delta
+		if remaining_wait <= 0.0 or not is_instance_id_valid(int(key)):
+			repeat_timers.erase(key)
+		else:
+			repeat_timers[key] = remaining_wait
 	for body in get_overlapping_bodies():
-		if not body.is_in_group("enemies"):
+		if not body.is_in_group("enemies") or ("is_dead" in body and body.is_dead):
 			continue
 		var id: int = body.get_instance_id()
 		if bool(get_meta("repeat_damage", false)):
-			var wait: float = float(repeat_timers.get(id, 0.0)) - delta
-			if wait <= 0.0:
+			if not repeat_timers.has(id):
 				repeat_timers[id] = 0.35
 				if body.has_method("take_damage"):
 					body.take_damage(get_damage_amount())
@@ -55,7 +82,9 @@ func _physics_process(delta: float) -> void:
 			hit_once[id] = true
 			if body.has_method("take_damage"):
 				body.take_damage(get_damage_amount())
-	for key in repeat_timers.keys():
-		repeat_timers[key] = maxf(0.0, float(repeat_timers[key]) - delta)
+				hits_remaining -= 1
+				if hits_remaining <= 0:
+					queue_free()
+					return
 	if elapsed >= lifetime:
 		queue_free()
