@@ -1,9 +1,14 @@
 extends Control
 
-@onready var p1_button: Button = $MarginContainer/VBoxContainer/CharContainer/P1Card/VBox/P1SelectBtn
+@onready var p1_button: Button = $MarginContainer/VBoxContainer/CharContainer/P1Card/VBox/SelectBtn
+@onready var p2_button: Button = $MarginContainer/VBoxContainer/CharContainer/P2Card/VBox/SelectBtn
 @onready var p1_card: PanelContainer = $MarginContainer/VBoxContainer/CharContainer/P1Card
+@onready var p2_card: PanelContainer = $MarginContainer/VBoxContainer/CharContainer/P2Card
+@onready var p1_desc: Label = $MarginContainer/VBoxContainer/CharContainer/P1Card/VBox/Desc
+@onready var p2_desc: Label = $MarginContainer/VBoxContainer/CharContainer/P2Card/VBox/Desc
+@onready var title_label: Label = $MarginContainer/VBoxContainer/Title
 @onready var start_button: Button = $MarginContainer/VBoxContainer/ButtonBox/StartButton
-@onready var selected_info_label: Label = $MarginContainer/VBoxContainer/SelectedInfoLabel
+@onready var back_button: Button = $MarginContainer/VBoxContainer/ButtonBox/BackButton
 @onready var selection_view: VBoxContainer = $MarginContainer/VBoxContainer
 
 var current_selection: String = "p1"
@@ -11,10 +16,23 @@ var menu_layer: ColorRect
 var content_box: VBoxContainer
 var screen_title: Label
 var menu_grid_material: ShaderMaterial
+var cached_font: Font
+var _skill_tree: SkillTree
+var _base_card_styles: Dictionary = {}
 
 func _ready() -> void:
+	theme = Icons.ui_theme
+	cached_font = Icons.ui_font
+	_base_card_styles["p1"] = p1_card.get_theme_stylebox("panel").duplicate()
+	_base_card_styles["p2"] = p2_card.get_theme_stylebox("panel").duplicate()
+	p1_desc.text = "Equilibrado e fácil de aprender.\nDispara grafite em linha reta."
+	p2_desc.text = "Mais veloz e com maior coleta.\nO Compasso orbita e fatia inimigos."
 	p1_button.pressed.connect(func(): _select_character("p1"))
+	p2_button.pressed.connect(func(): _select_character("p2"))
 	start_button.pressed.connect(_on_start_pressed)
+	back_button.pressed.connect(_show_home)
+	if has_node("/root/GameState"):
+		current_selection = get_node("/root/GameState").selected_character
 	_update_card_styles()
 	selection_view.hide()
 	_build_menu_layer()
@@ -38,9 +56,9 @@ func _build_menu_layer() -> void:
 	menu_grid_material = ShaderMaterial.new()
 	menu_grid_material.shader = load("res://shaders/cartesian_grid.gdshader")
 	menu_grid_material.set_shader_parameter("grid_size", 32.0)
-	menu_grid_material.set_shader_parameter("background_color", Color(1, 1, 1, 1))
-	menu_grid_material.set_shader_parameter("grid_line_color", Color(0.8, 0.8, 0.8, 1))
-	menu_grid_material.set_shader_parameter("axis_color", Color(0.2, 0.2, 0.2, 1))
+	menu_grid_material.set_shader_parameter("background_color", Color(0.97, 0.97, 0.99, 1))
+	menu_grid_material.set_shader_parameter("grid_line_color", Color(0.85, 0.85, 0.9, 1))
+	menu_grid_material.set_shader_parameter("axis_color", Color(0.15, 0.15, 0.15, 1))
 	menu_layer.material = menu_grid_material
 	add_child(menu_layer)
 	var center := CenterContainer.new()
@@ -51,88 +69,45 @@ func _build_menu_layer() -> void:
 	content_box.add_theme_constant_override("separation", 18)
 	center.add_child(content_box)
 	screen_title = Label.new()
-	screen_title.text = "cartesian warriors"
+	screen_title.text = Icons.with("compass", "CARTESIAN SURVIVORS")
 	screen_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	screen_title.add_theme_font_size_override("font_size", 54)
-	screen_title.add_theme_color_override("font_color", Color(0, 0, 0, 1))
-	var font := load("res://assets/Fonts/JetBrainsMono-Regular.ttf")
-	screen_title.add_theme_font_override("font", font)
+	screen_title.add_theme_color_override("font_color", Color(0.12, 0.13, 0.18, 1))
+	screen_title.add_theme_font_override("font", cached_font)
 	# Use theme editor to assign JetBrains Mono font
 	content_box.add_child(screen_title)
 
 func _show_home() -> void:
 	selection_view.hide()
 	menu_layer.show()
-	$MarginContainer/VBoxContainer/Title.text = "📐 CARTESIAN SURVIVORS 📐"
-	$MarginContainer/VBoxContainer/Title.remove_theme_font_size_override("font_size")
-	$MarginContainer/VBoxContainer/Subtitle.show()
-	start_button.text = "⚔️ INICIAR PARTIDA ⚔️"
 	_clear_content_after_title()
-	_add_subtitle("Sobreviva ao caos do plano cartesiano.")
-	_add_menu_button("▶ Jogar", _show_character_select, Color(0.12, 0.62, 0.45))
-	_add_menu_button("🧠 Upgrades", _show_upgrades, Color(0.19, 0.37, 0.67))
-	_add_menu_button("Opções", _show_options, Color(0.34, 0.36, 0.48))
-	_add_menu_button("Sair", _exit_game, Color(0.62, 0.22, 0.25))
+	_add_subtitle("Sobreviva ao caos do plano cartesiano.\n%s" % Icons.with("book-open", "“Penso, logo existo.” — René Descartes"))
+	_add_menu_button(Icons.with("play", "Jogar"), _show_character_select, Color(0.12, 0.62, 0.45))
+	_add_menu_button(Icons.with("brain", "Upgrades"), _show_upgrades, Color(0.19, 0.37, 0.67))
+	_add_menu_button(Icons.with("settings", "Opções"), _show_options, Color(0.34, 0.36, 0.48))
+	_add_menu_button(Icons.with("log-out", "Sair"), _exit_game, Color(0.62, 0.22, 0.25))
 
 func _show_character_select() -> void:
 	menu_layer.hide()
 	selection_view.show()
-	$MarginContainer/VBoxContainer/Title.text = "Escolha seu matemático"
-	$MarginContainer/VBoxContainer/Title.add_theme_font_size_override("font_size", 38)
-	$MarginContainer/VBoxContainer/Subtitle.hide()
-	start_button.text = "JOGAR"
-	if not selection_view.has_node("BackButton"):
-		var back := Button.new()
-		back.name = "BackButton"
-		back.text = "← Voltar ao menu  ·  (x, y)"
-		back.custom_minimum_size = Vector2(220, 44)
-		back.pressed.connect(_show_home)
-		selection_view.add_child(back)
+	title_label.text = Icons.with("users", "Escolha seu matemático")
+	title_label.add_theme_font_size_override("font_size", 38)
+	start_button.text = Icons.with("play", "JOGAR")
+	back_button.text = Icons.with("arrow-left", "Voltar ao menu")
 
 func _show_options() -> void:
-	_show_panel("Opções")
+	_show_panel(Icons.with("settings", "Opções"))
 	_add_subtitle("Pressione F11 para alternar entre tela cheia e modo janela.")
-	_add_menu_button("← Voltar  ·  (x, y)", _show_home, Color(0.34, 0.36, 0.48))
+	_add_menu_button(Icons.with("arrow-left", "Voltar  ·  (x, y)"), _show_home, Color(0.34, 0.36, 0.48))
 
 func _show_upgrades() -> void:
-	_show_panel("Upgrades")
-	_add_subtitle("Use Conhecimento para melhorar suas próximas partidas.")
-	_render_upgrade_shop()
-	_add_menu_button("← Voltar", _show_home, Color(0.34, 0.36, 0.48))
-
-func _render_upgrade_shop() -> void:
-	var shop := MetaShop.new()
-	shop.load_data()
-	var balance := Label.new()
-	balance.name = "KnowledgeBalance"
-	balance.text = "🧠 Conhecimento: %d" % shop.knowledge
-	balance.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	balance.add_theme_font_size_override("font_size", 25)
-	balance.add_theme_color_override("font_color", Color(1.0, 0.82, 0.3))
-	content_box.add_child(balance)
-	var names := {"max_hp":"Vida máxima +8%", "damage":"Dano +8%", "speed":"Velocidade +4%", "magnet":"Raio de coleta +24", "cooldown":"Recarga −5%"}
-	var descriptions := {"max_hp":"Aumenta sua vida máxima em 8% por nível.", "damage":"Aumenta o dano de todas as armas em 8% por nível.", "speed":"Aumenta a velocidade de movimento em 4% por nível.", "magnet":"Aumenta o alcance de coleta de experiência em 24 unidades por nível.", "cooldown":"Reduz o tempo de recarga das armas em 5% por nível."}
-	for key in shop.upgrades.keys():
-		var upgrade_key: String = key
-		var level := int(shop.upgrades[upgrade_key])
-		var cost := shop.get_upgrade_cost(upgrade_key)
-		var text := "%s  ·  nível %d/%d  ·  🧠 %d" % [names[upgrade_key], level, shop.MAX_UPGRADE_LEVEL, cost]
-		if level >= shop.MAX_UPGRADE_LEVEL:
-			text = "%s  ·  MÁXIMO" % [names[upgrade_key]]
-		var button := _add_menu_button(text, _purchase_upgrade.bind(upgrade_key), Color(0.19, 0.37, 0.67))
-		button.custom_minimum_size.y = 60
-		button.add_theme_font_size_override("font_size", 20)
-		button.tooltip_text = descriptions[upgrade_key]
-		button.disabled = not shop.can_buy_upgrade(upgrade_key)
-	shop.free()
-
-func _purchase_upgrade(key: String) -> void:
-	var shop := MetaShop.new()
-	shop.load_data()
-	var bought := shop.buy_upgrade(key, shop.get_upgrade_cost(key))
-	shop.free()
-	if bought:
-		_show_upgrades()
+	# Reaproveita a instância: criar uma nova a cada clique empilhava
+	# Controls full-screen invisíveis sobre o menu.
+	if not is_instance_valid(_skill_tree):
+		var skill_tree_scene: PackedScene = load("res://scenes/SkillTree.tscn")
+		_skill_tree = skill_tree_scene.instantiate() as SkillTree
+		add_child(_skill_tree)
+	_skill_tree.open_tree()
 
 func _show_panel(title: String) -> void:
 	selection_view.hide()
@@ -151,7 +126,8 @@ func _add_subtitle(text: String) -> void:
 	label.text = text
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.add_theme_font_size_override("font_size", 18)
-	label.add_theme_color_override("font_color", Color(0.65, 0.73, 0.84))
+	label.add_theme_color_override("font_color", Color(0.32, 0.35, 0.42))
+	label.add_theme_font_override("font", cached_font)
 	content_box.add_child(label)
 
 func _add_menu_button(text: String, callback: Callable, color: Color) -> Button:
@@ -174,8 +150,7 @@ func _add_menu_button(text: String, callback: Callable, color: Color) -> Button:
 	disabled_style.bg_color = Color(0.25, 0.27, 0.34, 1.0)
 	button.add_theme_stylebox_override("disabled", disabled_style)
 	button.pressed.connect(callback)
-	var font := load("res://assets/Fonts/JetBrainsMono-Regular.ttf")
-	button.add_theme_font_override("font", font)
+	button.add_theme_font_override("font", cached_font)
 	button.add_theme_color_override("font_color", Color(1, 1, 1, 1))
 	button.add_theme_color_override("font_disabled_color", Color(0.92, 0.94, 1.0, 1))
 	button.add_theme_color_override("font_hover_color", Color(1, 1, 1, 1))
@@ -193,22 +168,34 @@ func _select_character(char_id: String) -> void:
 	_update_card_styles()
 
 func _update_card_styles() -> void:
-	var active_border := Color(0.2, 0.8, 0.4, 1.0)
-	_set_card_border(p1_card, active_border)
-	p1_button.text = "✓ SELECIONADO"
-	selected_info_label.text = "Personagem Selecionado: Euler (P1) | Arma: Lápis HD | HP: 100 | Vel: 320"
+	var active_border := Color(1.0, 0.85, 0.35, 1.0)
+	var p1_border := Color(0.2, 0.8, 0.4, 0.4)
+	var p2_border := Color(0.35, 0.62, 1.0, 0.45)
+	_set_card_border(p1_card, "p1", active_border if current_selection == "p1" else p1_border)
+	_set_card_border(p2_card, "p2", active_border if current_selection == "p2" else p2_border)
+	if current_selection == "p1":
+		p1_button.text = Icons.with("check", "SELECIONADO")
+		p2_button.text = Icons.with("circle", "SELECIONAR")
+	else:
+		p1_button.text = Icons.with("circle", "SELECIONAR")
+		p2_button.text = Icons.with("check", "SELECIONADO")
 
-func _set_card_border(card: PanelContainer, color: Color) -> void:
-	var style := card.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
+func _set_card_border(card: PanelContainer, char_id: String, color: Color) -> void:
+	var base: StyleBoxFlat = _base_card_styles.get(char_id, card.get_theme_stylebox("panel"))
+	var style := base.duplicate() as StyleBoxFlat
 	style.border_color = color
-	style.border_width_left = 3 if color.a > 0.8 else 1
-	style.border_width_top = 3 if color.a > 0.8 else 1
-	style.border_width_right = 3 if color.a > 0.8 else 1
-	style.border_width_bottom = 3 if color.a > 0.8 else 1
-	style.bg_color = Color(0.1, 0.8, 0.2, 0.2) if color.a > 0.8 else Color(0.1, 0.1, 0.1, 0.1)
+	var width := 3 if color.a > 0.8 else 1
+	style.border_width_left = width
+	style.border_width_top = width
+	style.border_width_right = width
+	style.border_width_bottom = width
 	card.add_theme_stylebox_override("panel", style)
 
 func _on_start_pressed() -> void:
+	QuarterManager.reset()
 	if has_node("/root/GameState"):
-		get_node("/root/GameState").selected_character = current_selection
+		var gs := get_node("/root/GameState")
+		gs.selected_character = current_selection
+		# Garante que as compras feitas na Skill Tree valham nesta partida.
+		gs.reload_meta()
 	get_tree().change_scene_to_file("res://scenes/Main.tscn")

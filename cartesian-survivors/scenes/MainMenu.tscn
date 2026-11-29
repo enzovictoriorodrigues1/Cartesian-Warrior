@@ -1,30 +1,168 @@
-[gd_scene load_steps=7 format=3 uid="uid://main_menu_scene_uid"]
+[gd_scene load_steps=20 format=3 uid="uid://main_menu_scene_uid"]
 
 [ext_resource type="Script" path="res://scripts/MainMenu.gd" id="1_menu"]
 [ext_resource type="Texture2D" path="res://assets/Arts/P1_Static.png" id="2_p1_tex"]
+[ext_resource type="Texture2D" path="res://assets/Arts/P2_Static.png" id="3_p2_tex"]
 [ext_resource type="Shader" path="res://shaders/cartesian_grid.gdshader" id="4_grid"]
+[ext_resource type="Texture2D" path="res://assets/Arts/habilidades.png" id="5_skills"]
 
 [sub_resource type="ShaderMaterial" id="GridMaterial_menu"]
 shader = ExtResource("4_grid")
 shader_parameter/grid_size = 32.0
-shader_parameter/background_color = Color(0.035, 0.055, 0.095, 1)
-shader_parameter/grid_line_color = Color(0.12, 0.17, 0.25, 1)
-shader_parameter/axis_color = Color(0.35, 0.65, 0.9, 1)
+shader_parameter/background_color = Color(0.97, 0.97, 0.99, 1)
+shader_parameter/grid_line_color = Color(0.85, 0.85, 0.9, 1)
+shader_parameter/axis_color = Color(0.15, 0.15, 0.15, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bg"]
 bg_color = Color(0.05, 0.05, 0.07, 0)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card_p1"]
-bg_color = Color(0.09, 0.09, 0.12, 0.95)
+bg_color = Color(0.075, 0.1, 0.09, 0.96)
 border_width_left = 3
 border_width_top = 3
 border_width_right = 3
 border_width_bottom = 3
 border_color = Color(0.2, 0.8, 0.4, 1)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+content_margin_left = 22.0
+content_margin_top = 18.0
+content_margin_right = 22.0
+content_margin_bottom = 18.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card_p2"]
+bg_color = Color(0.075, 0.09, 0.12, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.25, 0.3, 0.38, 0.7)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+content_margin_left = 22.0
+content_margin_top = 18.0
+content_margin_right = 22.0
+content_margin_bottom = 18.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_portrait_p1"]
+bg_color = Color(0.04, 0.09, 0.07, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.2, 0.8, 0.4, 0.85)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_portrait_p2"]
+bg_color = Color(0.04, 0.06, 0.1, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.35, 0.62, 1, 0.85)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_pencil"]
+atlas = ExtResource("5_skills")
+region = Rect2(0, 0, 8, 8)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_compass"]
+atlas = ExtResource("5_skills")
+region = Rect2(8, 0, 8, 8)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_start"]
+bg_color = Color(0.1, 0.55, 0.38, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+content_margin_left = 26.0
+content_margin_top = 14.0
+content_margin_right = 26.0
+content_margin_bottom = 14.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_back"]
+bg_color = Color(0.16, 0.18, 0.25, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+content_margin_left = 22.0
+content_margin_top = 12.0
+content_margin_right = 22.0
+content_margin_bottom = 12.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_select"]
+bg_color = Color(0.13, 0.18, 0.27, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.24, 0.36, 0.5, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_select_hover"]
+bg_color = Color(0.2, 0.29, 0.42, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.85, 0.35, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_start_hover"]
+bg_color = Color(0.16, 0.68, 0.48, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+content_margin_left = 26.0
+content_margin_top = 14.0
+content_margin_right = 26.0
+content_margin_bottom = 14.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_back_hover"]
+bg_color = Color(0.24, 0.27, 0.36, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+content_margin_left = 22.0
+content_margin_top = 12.0
+content_margin_right = 22.0
+content_margin_bottom = 12.0
 
 [node name="MainMenu" type="Control"]
 layout_mode = 3
@@ -61,87 +199,242 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/margin_left = 60
-theme_override_constants/margin_top = 50
+theme_override_constants/margin_top = 36
 theme_override_constants/margin_right = 60
-theme_override_constants/margin_bottom = 50
+theme_override_constants/margin_bottom = 36
 
 [node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer"]
 layout_mode = 2
 alignment = 1
-theme_override_constants/separation = 25
+theme_override_constants/separation = 16
 
 [node name="Title" type="Label" parent="MarginContainer/VBoxContainer"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_color = Color(0.12, 0.13, 0.18, 1)
 theme_override_font_sizes/font_size = 46
-text = "📐 CARTESIAN SURVIVORS 📐"
-horizontal_alignment = 1
-
-[node name="Subtitle" type="Label" parent="MarginContainer/VBoxContainer"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.65, 0.7, 0.8, 1)
-theme_override_font_sizes/font_size = 18
-text = "Sobreviva no plano geométrico infinito. Escolha o seu matemático:"
+text = "CARTESIAN SURVIVORS"
 horizontal_alignment = 1
 
 [node name="CharContainer" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
 layout_mode = 2
 alignment = 1
-theme_override_constants/separation = 40
+theme_override_constants/separation = 48
 
 [node name="P1Card" type="PanelContainer" parent="MarginContainer/VBoxContainer/CharContainer"]
-custom_minimum_size = Vector2(360, 380)
+custom_minimum_size = Vector2(420, 500)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_card_p1")
 
 [node name="VBox" type="VBoxContainer" parent="MarginContainer/VBoxContainer/CharContainer/P1Card"]
 layout_mode = 2
 alignment = 1
-theme_override_constants/separation = 15
+theme_override_constants/separation = 10
 
-[node name="TextureRect" type="TextureRect" parent="MarginContainer/VBoxContainer/CharContainer/P1Card/VBox"]
-texture_filter = 1
-custom_minimum_size = Vector2(128, 128)
+[node name="PortraitFrame" type="PanelContainer" parent="MarginContainer/VBoxContainer/CharContainer/P1Card/VBox"]
+custom_minimum_size = Vector2(180, 180)
 layout_mode = 2
 size_flags_horizontal = 4
+theme_override_styles/panel = SubResource("StyleBoxFlat_portrait_p1")
+
+[node name="Portrait" type="TextureRect" parent="MarginContainer/VBoxContainer/CharContainer/P1Card/VBox/PortraitFrame"]
+texture_filter = 1
+layout_mode = 2
 texture = ExtResource("2_p1_tex")
+expand_mode = 1
 stretch_mode = 5
 
-[node name="Name" type="Label" parent="MarginContainer/VBoxContainer/CharContainer/P1Card/VBox"]
+[node name="NameLabel" type="Label" parent="MarginContainer/VBoxContainer/CharContainer/P1Card/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.3, 0.9, 0.5, 1)
-theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.35, 0.95, 0.55, 1)
+theme_override_font_sizes/font_size = 24
 text = "Euler (P1)"
 horizontal_alignment = 1
 
-[node name="Desc" type="Label" parent="MarginContainer/VBoxContainer/CharContainer/P1Card/VBox"]
+[node name="RoleLabel" type="Label" parent="MarginContainer/VBoxContainer/CharContainer/P1Card/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.8, 0.8, 0.85, 1)
+theme_override_colors/font_color = Color(0.7, 0.85, 0.75, 1)
 theme_override_font_sizes/font_size = 14
-text = "O Matemático Clássico\nArma Inicial: 📐 Lápis HD\nVida: 100 HP | Vel: 320"
+text = "O Matemático Clássico"
 horizontal_alignment = 1
 
-[node name="P1SelectBtn" type="Button" parent="MarginContainer/VBoxContainer/CharContainer/P1Card/VBox"]
-custom_minimum_size = Vector2(180, 42)
+[node name="Separator" type="HSeparator" parent="MarginContainer/VBoxContainer/CharContainer/P1Card/VBox"]
+layout_mode = 2
+
+[node name="HpLabel" type="Label" parent="MarginContainer/VBoxContainer/CharContainer/P1Card/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.9, 0.95, 1)
+theme_override_font_sizes/font_size = 15
+text = "Vida: 100 HP"
+horizontal_alignment = 1
+
+[node name="SpeedLabel" type="Label" parent="MarginContainer/VBoxContainer/CharContainer/P1Card/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.9, 0.95, 1)
+theme_override_font_sizes/font_size = 15
+text = "Velocidade: 320"
+horizontal_alignment = 1
+
+[node name="CollectLabel" type="Label" parent="MarginContainer/VBoxContainer/CharContainer/P1Card/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.9, 0.95, 1)
+theme_override_font_sizes/font_size = 15
+text = "Coleta: 140"
+horizontal_alignment = 1
+
+[node name="WeaponBox" type="HBoxContainer" parent="MarginContainer/VBoxContainer/CharContainer/P1Card/VBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 8
+
+[node name="WeaponIcon" type="TextureRect" parent="MarginContainer/VBoxContainer/CharContainer/P1Card/VBox/WeaponBox"]
+texture_filter = 1
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+texture = SubResource("AtlasTexture_pencil")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="WeaponLabel" type="Label" parent="MarginContainer/VBoxContainer/CharContainer/P1Card/VBox/WeaponBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.8, 1, 1)
+theme_override_font_sizes/font_size = 15
+text = "Arma inicial: Lápis HD"
+
+[node name="Desc" type="Label" parent="MarginContainer/VBoxContainer/CharContainer/P1Card/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.7, 0.78, 1)
+theme_override_font_sizes/font_size = 12
+text = "Equilibrado e fácil de aprender. Dispara grafite em linha reta."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="SelectBtn" type="Button" parent="MarginContainer/VBoxContainer/CharContainer/P1Card/VBox"]
+custom_minimum_size = Vector2(200, 44)
 layout_mode = 2
 size_flags_horizontal = 4
 theme_override_font_sizes/font_size = 15
-text = "✓ SELECIONADO"
+theme_override_styles/normal = SubResource("StyleBoxFlat_select")
+theme_override_styles/hover = SubResource("StyleBoxFlat_select_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_select_hover")
+text = "SELECIONADO"
 
-[node name="SelectedInfoLabel" type="Label" parent="MarginContainer/VBoxContainer"]
+[node name="P2Card" type="PanelContainer" parent="MarginContainer/VBoxContainer/CharContainer"]
+custom_minimum_size = Vector2(420, 500)
 layout_mode = 2
-theme_override_colors/font_color = Color(0.9, 0.8, 0.3, 1)
-theme_override_font_sizes/font_size = 15
-text = "Personagem Selecionado: Euler (P1) | Arma: Lápis HD | HP: 100 | Vel: 320"
+theme_override_styles/panel = SubResource("StyleBoxFlat_card_p2")
+
+[node name="VBox" type="VBoxContainer" parent="MarginContainer/VBoxContainer/CharContainer/P2Card"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 10
+
+[node name="PortraitFrame" type="PanelContainer" parent="MarginContainer/VBoxContainer/CharContainer/P2Card/VBox"]
+custom_minimum_size = Vector2(180, 180)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_styles/panel = SubResource("StyleBoxFlat_portrait_p2")
+
+[node name="Portrait" type="TextureRect" parent="MarginContainer/VBoxContainer/CharContainer/P2Card/VBox/PortraitFrame"]
+texture_filter = 1
+layout_mode = 2
+texture = ExtResource("3_p2_tex")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="NameLabel" type="Label" parent="MarginContainer/VBoxContainer/CharContainer/P2Card/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.72, 1, 1)
+theme_override_font_sizes/font_size = 24
+text = "Descartes (P2)"
 horizontal_alignment = 1
+
+[node name="RoleLabel" type="Label" parent="MarginContainer/VBoxContainer/CharContainer/P2Card/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.8, 0.95, 1)
+theme_override_font_sizes/font_size = 14
+text = "O Geômetra Analítico"
+horizontal_alignment = 1
+
+[node name="Separator" type="HSeparator" parent="MarginContainer/VBoxContainer/CharContainer/P2Card/VBox"]
+layout_mode = 2
+
+[node name="HpLabel" type="Label" parent="MarginContainer/VBoxContainer/CharContainer/P2Card/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.9, 0.95, 1)
+theme_override_font_sizes/font_size = 15
+text = "Vida: 85 HP"
+horizontal_alignment = 1
+
+[node name="SpeedLabel" type="Label" parent="MarginContainer/VBoxContainer/CharContainer/P2Card/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.9, 0.95, 1)
+theme_override_font_sizes/font_size = 15
+text = "Velocidade: 360"
+horizontal_alignment = 1
+
+[node name="CollectLabel" type="Label" parent="MarginContainer/VBoxContainer/CharContainer/P2Card/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.9, 0.95, 1)
+theme_override_font_sizes/font_size = 15
+text = "Coleta: 180"
+horizontal_alignment = 1
+
+[node name="WeaponBox" type="HBoxContainer" parent="MarginContainer/VBoxContainer/CharContainer/P2Card/VBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 8
+
+[node name="WeaponIcon" type="TextureRect" parent="MarginContainer/VBoxContainer/CharContainer/P2Card/VBox/WeaponBox"]
+texture_filter = 1
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+texture = SubResource("AtlasTexture_compass")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="WeaponLabel" type="Label" parent="MarginContainer/VBoxContainer/CharContainer/P2Card/VBox/WeaponBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.8, 1, 1)
+theme_override_font_sizes/font_size = 15
+text = "Arma inicial: Compasso"
+
+[node name="Desc" type="Label" parent="MarginContainer/VBoxContainer/CharContainer/P2Card/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.7, 0.78, 1)
+theme_override_font_sizes/font_size = 12
+text = "Mais veloz e com maior coleta. O Compasso orbita e fatia inimigos."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="SelectBtn" type="Button" parent="MarginContainer/VBoxContainer/CharContainer/P2Card/VBox"]
+custom_minimum_size = Vector2(200, 44)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("StyleBoxFlat_select")
+theme_override_styles/hover = SubResource("StyleBoxFlat_select_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_select_hover")
+text = "SELECIONAR"
 
 [node name="ButtonBox" type="HBoxContainer" parent="MarginContainer/VBoxContainer"]
 layout_mode = 2
 alignment = 1
 theme_override_constants/separation = 20
 
+[node name="BackButton" type="Button" parent="MarginContainer/VBoxContainer/ButtonBox"]
+custom_minimum_size = Vector2(220, 52)
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+theme_override_styles/normal = SubResource("StyleBoxFlat_back")
+theme_override_styles/hover = SubResource("StyleBoxFlat_back_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_back_hover")
+text = "Voltar ao menu"
+
 [node name="StartButton" type="Button" parent="MarginContainer/VBoxContainer/ButtonBox"]
 custom_minimum_size = Vector2(280, 58)
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
-text = "⚔️ INICIAR PARTIDA ⚔️"
+theme_override_styles/normal = SubResource("StyleBoxFlat_start")
+theme_override_styles/hover = SubResource("StyleBoxFlat_start_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_start_hover")
+text = "JOGAR"
