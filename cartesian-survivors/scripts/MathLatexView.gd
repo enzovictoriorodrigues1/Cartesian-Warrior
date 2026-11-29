@@ -10,7 +10,7 @@ var text_color: Color = Color("#f4f6fb")
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	clip_contents = true
+	clip_contents = false
 
 func set_latex(source: String, size_px: int = 28, color: Color = Color("#f4f6fb")) -> void:
 	font_size = size_px
@@ -35,6 +35,10 @@ func _update_min_size() -> void:
 	custom_minimum_size = Vector2(max_w + 16.0, maxf(float(font_size) * 2.0, total_h + 16.0))
 
 func _font() -> Font:
+	if Engine.is_editor_hint() == false and has_node("/root/Icons"):
+		var icons_node := get_node("/root/Icons")
+		if "ui_font" in icons_node and icons_node.ui_font != null:
+			return icons_node.ui_font
 	var f := get_theme_font("font")
 	return f if f != null else ThemeDB.fallback_font
 
@@ -42,25 +46,35 @@ func _draw() -> void:
 	if _lines.is_empty():
 		return
 	var font := _font()
+	var draw_sz := font_size
+	var avail_w := maxf(80.0, size.x - 8.0)
+	while draw_sz > 14:
+		var widest := 0.0
+		for line in _lines:
+			widest = maxf(widest, float(_measure_seq(line, font, draw_sz)["w"]))
+		if widest <= avail_w:
+			break
+		draw_sz -= 2
+
 	var line_metrics: Array[Dictionary] = []
 	var total_h: float = 0.0
-	var line_gap: float = float(font_size) * 0.45
+	var line_gap: float = float(draw_sz) * 0.45
 	for i in range(_lines.size()):
-		var m := _measure_seq(_lines[i], font, font_size)
+		var m := _measure_seq(_lines[i], font, draw_sz)
 		line_metrics.append(m)
 		total_h += float(m["ascent"]) + float(m["descent"])
 		if i > 0:
 			total_h += line_gap
 
-	var y_cursor: float = maxf(8.0, (size.y - total_h) * 0.5)
+	var y_cursor: float = maxf(4.0, (size.y - total_h) * 0.5)
 	for i in range(_lines.size()):
 		var m: Dictionary = line_metrics[i]
 		var w: float = float(m["w"])
 		var ascent: float = float(m["ascent"])
 		var descent: float = float(m["descent"])
-		var x_start: float = maxf(4.0, (size.x - w) * 0.5)
-		var baseline_y: float = y_cursor + ascent
-		_draw_seq(_lines[i], x_start, baseline_y, font, font_size)
+		var x_start: float = roundf(maxf(4.0, (size.x - w) * 0.5))
+		var baseline_y: float = roundf(y_cursor + ascent)
+		_draw_seq(_lines[i], x_start, baseline_y, font, draw_sz)
 		y_cursor += ascent + descent + line_gap
 
 # --- Parser ---
@@ -130,12 +144,16 @@ static func _parse_seq(s: String, start: int, stop_char: String) -> Dictionary:
 					var arg := _read_group(s, i)
 					i = int(arg["next"])
 					nodes.append({"type": "text", "text": String(arg["text"])})
+				"left", "right":
+					pass
 				"sin", "cos", "tan", "ln", "log":
 					nodes.append({"type": "text", "text": cmd_name})
 				"to", "rightarrow":
 					nodes.append({"type": "text", "text": "→"})
 				"infty":
 					nodes.append({"type": "text", "text": "∞"})
+				"pi":
+					nodes.append({"type": "text", "text": "π"})
 				"cdot":
 					nodes.append({"type": "text", "text": "·"})
 				"times":
@@ -314,7 +332,7 @@ func _draw_node(node: Dictionary, x: float, baseline_y: float, font: Font, sz: i
 	var t: String = node.get("type", "text")
 	match t:
 		"text":
-			draw_string(font, Vector2(x, baseline_y), node.get("text", ""), HORIZONTAL_ALIGNMENT_LEFT, -1, sz, text_color)
+			draw_string(font, Vector2(roundf(x), roundf(baseline_y)), node.get("text", ""), HORIZONTAL_ALIGNMENT_LEFT, -1, sz, text_color)
 		"frac":
 			var sub_sz := maxi(12, int(round(float(sz) * 0.78)))
 			var nm := _measure_seq(node["num"], font, sub_sz)

@@ -231,7 +231,7 @@ func _test_math_generators() -> void:
 	_check(expanded == [4.0, 4.0, 1.0], "(2x+1)² expandido corretamente: %s" % str(expanded))
 
 	var generators := [
-		["função", Callable(mc, "_generate_function_problem"), ["polynomial", "rational", "sqrt", "composite"]],
+		["função", Callable(mc, "_generate_function_problem"), ["polynomial", "rational", "sqrt", "composite", "callable"]],
 		["limite", Callable(mc, "_generate_limit_problem"), ["limit"]],
 		["derivada", Callable(mc, "_generate_derivative_problem"), ["derivative"]],
 		["integral", Callable(mc, "_generate_integral_problem"), ["integral"]],
@@ -258,7 +258,9 @@ func _test_math_generators() -> void:
 			if graph_ok:
 				match graph_type:
 					"polynomial", "derivative", "integral":
-						graph_ok = not mc.graph.coefficients.is_empty()
+						graph_ok = not mc.graph.coefficients.is_empty() or mc.graph.custom_callable.is_valid()
+					"callable":
+						graph_ok = mc.graph.custom_callable.is_valid()
 					"limit", "rational":
 						graph_ok = not mc.graph.rational_num.is_empty()
 					"composite":
@@ -339,22 +341,22 @@ func _test_math_keypad() -> void:
 	_check(mc.equation is RichTextLabel and mc.equation.bbcode_enabled,
 		"enunciado usa RichTextLabel com BBCode")
 	var keypad := mc.find_child("MathKeypad", true, false) as GridContainer
-	_check(keypad != null and keypad.columns == 7, "teclado tem 7 colunas")
-	_check(keypad != null and keypad.get_child_count() == 42, "teclado tem 42 teclas")
+	_check(keypad != null and keypad.columns == 6, "teclado tem 6 colunas")
+	_check(keypad != null and keypad.get_child_count() == 18, "teclado enxuto tem 18 teclas")
 	mc.answer.editable = true
-	mc._keypad_press("3")
-	_check(mc.answer.text == "3", "dígito é inserido na resposta")
+	mc._keypad_press("x")
+	_check(mc.answer.text == "x", "símbolo é inserido na resposta")
 	mc._keypad_press("⌫")
 	_check(mc.answer.text == "", "apagar remove o último caractere")
-	for key in ["1", "/", "2"]:
+	for key in ["-", "x", "^", ".", "/"]:
 		mc._keypad_press(key)
-	_check(mc.answer.text == "1/2", "teclado monta fração")
+	_check(mc.answer.text == "-x^./", "teclado insere símbolos essenciais com ponto")
 	mc._keypad_press("C")
 	_check(mc.answer.text == "", "C limpa a resposta")
 	# Enviar pelo teclado: resposta errada não concede conhecimento.
 	mc.show()
 	mc.solutions = [999]
-	mc._keypad_press("4")
+	mc.answer.text = "4"
 	mc._keypad_press("✓")
 	_check(mc.feedback.text.contains("Resposta incorreta"), "tecla ✓ envia a resposta")
 	mc.queue_free()
@@ -663,6 +665,7 @@ func _test_runtime_scene() -> void:
 		_check(challenge.answered, "desafio encerra quando a vida chega a 1")
 		_check(is_equal_approx(player.current_hp, 1.0), "errar todas deixa o jogador com 1 de vida")
 		_check("1 de vida" in challenge.feedback.text, "feedback avisa que sai com 1 de vida")
+		_check(not challenge.visible, "desafio desaparece ao errar todas as tentativas")
 		challenge._continue()
 		challenge.queue_free()
 		await get_tree().process_frame

@@ -120,6 +120,7 @@ func _ready() -> void:
 		game_over_panel.hide()
 	_create_trajectory_ui()
 	_create_boss_banner()
+	_show_first_time_quarter_tutorial()
 	_create_pause_stats()
 	mimic_challenge = MIMIC_CHALLENGE.new()
 	$CanvasLayer.add_child(mimic_challenge)
@@ -233,14 +234,25 @@ func notify_sector_boss_spawned(quarter_index: int) -> void:
 		Color("#ff8a4c"))
 
 func notify_sector_boss_defeated(_variant: String = "") -> void:
-	show_boss_banner("shield-check", "CHEFE DO SETOR DERROTADO!",
-		"O próximo quadrante foi liberado. Aproxime-se do baú e pressione E.",
+	var q_idx := mini(QuarterManager.unlocked_quarters - 1, QuarterManager.QUARTERS.size() - 1)
+	var xp_pct := int(round((QuarterManager.get_xp_multiplier(q_idx) - 1.0) * 100.0))
+	show_boss_banner("shield-check", "CHEFE DERROTADO — Q%d LIBERADO!" % (q_idx + 1),
+		"Lá dentro: +%d%% XP, +%d Conhecimento e um baú de boas-vindas!" % [xp_pct, q_idx + 1],
 		Color("#6bc56a"))
 
 func notify_final_boss_spawned() -> void:
 	show_boss_banner("skull", "CHEFE FINAL APARECEU!",
 		"Derrote-o para vencer a partida. Use tudo o que aprendeu até aqui.",
 		Color("#ff4e58"))
+
+func _show_first_time_quarter_tutorial() -> void:
+	if has_node("/root/GameState"):
+		if GameState.quarter_tutorial_shown:
+			return
+		GameState.quarter_tutorial_shown = true
+	show_boss_banner("compass", "PLANO CARTESIANO — QUADRANTES",
+		"Você começa no Q1 (Funções). Derrote os chefes de setor a cada 3 min para liberar Q2 (Limites), Q3 (Derivadas) e Q4 (Integrais).",
+		Color("#58b6ff"))
 
 ## Painel de status exibido no lado esquerdo quando o jogo é pausado (Esc).
 func _create_pause_stats() -> void:
@@ -554,8 +566,16 @@ func _create_slot_badge(parent: HBoxContainer, icon: Texture2D, detail: String, 
 func grant_skill_point() -> void:
 	show_level_up_choices("Baú aberto! Escolha uma habilidade")
 
-func grant_station_skill_point() -> void:
-	show_level_up_choices("Desafio resolvido! Escolha uma habilidade")
+func grant_station_skill_point(quarter_index: int = 0) -> void:
+	var q_tier := maxi(1, quarter_index + 1)
+	var bonus_xp := 75.0 * float(q_tier)
+	var bonus_heal := 15.0 * float(maxi(0, quarter_index))
+	if is_instance_valid(player):
+		if player.has_method("add_xp"):
+			player.add_xp(bonus_xp)
+		if bonus_heal > 0.0 and player.has_method("heal"):
+			player.heal(bonus_heal)
+	show_level_up_choices("Desafio Q%d resolvido! (+%d XP) Escolha uma habilidade" % [q_tier, int(bonus_xp)])
 
 func show_level_up_choices(title: String = "Evolução cartesiana! Escolha uma melhoria") -> void:
 	var manager := player.get_node_or_null("WeaponManager") as WeaponManager if player else null
@@ -722,7 +742,7 @@ func _upgrade_pool(manager: WeaponManager) -> Array:
 		{"id": "pencil", "title": "Lápis (Traço Reto de Grafite)", "desc": "Dispara grafite em linha reta. Níveis maiores aumentam dano e perfuração."},
 		{"id": "compass", "title": "Compasso (Circunferência 360°)", "desc": "Ponta e agulha metálicas orbitam em raio circular fatiando em volta."},
 		{"id": "set_square", "title": "Esquadro (Ângulos de 90°)", "desc": "Derruba esquadros giratórios sobre grupos de inimigos."},
-		{"id": "protractor", "title": "Transferidor (Varredura Orbital)", "desc": "Gira ao seu redor e causa dano contínuo aos inimigos que atravessa."},
+		{"id": "protractor", "title": "Transferidor (Leque de 10°)", "desc": "Dispara mini transferidores em leque a cada 10°, até completar meio círculo (180°) no nível máximo."},
 		{"id": "ruler", "title": "Régua (Linha Métrica Esmagadora)", "desc": "Varre a tela a partir do lado com mais inimigos."},
 		{"id": "pi_constant", "title": "Constante Pi (Passiva)", "desc": "Expande o raio do Compasso e a área do Transferidor."},
 		{"id": "euler_e", "title": "Número de Euler (Passiva)", "desc": "Aumenta a velocidade de rotação e reduz tempo de recarga das ferramentas."},
@@ -820,10 +840,14 @@ func _upgrade_stat_text(opt_id: String, manager: WeaponManager) -> String:
 				parts.append("Recarga -0,4s")
 		"protractor":
 			parts.append("Dano +%d" % int(BalanceConfig.protractor_damage_per_level))
-			if next == 4 or next == 8 or next == 10:
-				parts.append("+1 feixe")
+			var prev_steps := roundi(lerpf(1.0, 9.0, float(maxi(0, next - 2)) / 9.0))
+			var next_steps := roundi(lerpf(1.0, 9.0, float(next - 1) / 9.0))
+			if next_steps > prev_steps:
+				parts.append("+%d projéteis (±10°)" % ((next_steps - prev_steps) * 2))
 			if next == 5:
-				parts.append("Recarga -0,4s")
+				parts.append("Recarga -0,5s")
+			elif next == 9:
+				parts.append("Recarga -0,3s")
 		"ruler":
 			parts.append("Dano +%d" % int(BalanceConfig.ruler_damage_per_level))
 			if next == 3:

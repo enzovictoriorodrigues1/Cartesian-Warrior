@@ -67,8 +67,9 @@ func _base_cooldown(id: String) -> float:
 			elif lvl >= 4: cd = 2.5
 			return cd
 		"protractor":
-			var cd: float = 3.2
-			if lvl >= 5: cd = 2.8
+			var cd: float = 2.0
+			if lvl >= 9: cd = 1.2
+			elif lvl >= 5: cd = 1.5
 			return cd
 		"ruler":
 			var cd: float = 4.0
@@ -217,6 +218,7 @@ func _rebuild_compass() -> void:
 	elif comp_lvl >= 4:
 		points = 2
 	compass_hit.set_meta("compass_points", points)
+	compass_hit.set_meta("compass_full_circle", comp_lvl >= EVOLVED_LEVEL)
 
 func _process_compass(delta: float) -> void:
 	if not is_instance_valid(compass_hit):
@@ -343,43 +345,40 @@ func _pi_radius_bonus() -> float:
 	return get_passive_power("pi_constant") * PI_RADIUS_PER_LEVEL
 
 func _fire_protractor() -> void:
+	if not is_instance_valid(player):
+		return
 	var level: int = get_weapon_level("protractor")
-	var line_length: float = 95.0 + float(level) * 12.0
-	var thickness: float = 12.0 + float(level) * 2.5
+	var aim_dir := Vector2.RIGHT
+	var min_dist_sq := INF
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if not is_instance_valid(e) or ("is_dead" in e and e.is_dead):
+			continue
+		var d_sq := player.global_position.distance_squared_to((e as Node2D).global_position)
+		if d_sq < min_dist_sq:
+			min_dist_sq = d_sq
+			var delta_vec: Vector2 = (e as Node2D).global_position - player.global_position
+			if delta_vec.length_squared() > 0.0001:
+				aim_dir = delta_vec.normalized()
+
+	var half_steps: int = roundi(lerpf(1.0, 9.0, float(clampi(level, 1, EVOLVED_LEVEL) - 1) / 9.0))
+	var size_scale := 1.0 + _pi_radius_bonus() * 0.015
+	var proj_size := Vector2(30.0, 14.0) * size_scale
 	var shape := RectangleShape2D.new()
-	shape.size = Vector2(line_length, thickness)
+	shape.size = proj_size
+	var speed := 540.0 + get_passive_power("euler_e") * 35.0
+	var dmg := BalanceConfig.protractor_damage_base + float(level) * BalanceConfig.protractor_damage_per_level
 
-	var num_beams: int = 1
-	if level >= 10:
-		num_beams = 4
-	elif level >= 8:
-		num_beams = 3
-	elif level >= 4:
-		num_beams = 2
-
-	for b in range(num_beams):
-		var angle_offset: float = float(b) * (TAU / float(num_beams))
-		var hit := _make_hitbox(&"protractor", shape, BalanceConfig.protractor_damage_base + float(level) * BalanceConfig.protractor_damage_per_level, Vector2.ZERO, 0.0, 3.2, shape.size)
-		hit.global_position = player.global_position
-		hit.rotation = compass_angle + angle_offset
-		hit.set_meta("orbit_line", true)
-		hit.set_meta("orbit_angle", compass_angle + angle_offset)
-		hit.set_meta("repeat_damage", true)
+	protractor_hits = protractor_hits.filter(is_instance_valid)
+	for step in range(-half_steps, half_steps + 1):
+		var angle_offset := deg_to_rad(float(step) * 10.0)
+		var dir := aim_dir.rotated(angle_offset)
+		var hit := _make_hitbox(&"protractor", shape, dmg, dir, speed, 1.1, proj_size)
+		hit.global_position = player.global_position + dir * 24.0
+		hit.rotation = dir.angle() + PI * 0.5
 		protractor_hits.append(hit)
-	_refresh_protractors()
 
 func _refresh_protractors() -> void:
-	var radius := PROTRACTOR_BASE_RADIUS + _pi_radius_bonus()
-	var lvl: int = get_weapon_level("protractor")
-	var speed_bonus: float = 0.0
-	if lvl >= 7:
-		speed_bonus += 1.2
-	var orbit_speed := 3.2 + speed_bonus + get_passive_power("euler_e") * 0.35
 	protractor_hits = protractor_hits.filter(is_instance_valid)
-	for hit in protractor_hits:
-		hit.set_meta("orbit_radius", radius)
-		hit.set_meta("orbit_speed", orbit_speed)
-		hit.scale = Vector2.ONE * (radius / PROTRACTOR_BASE_RADIUS)
 
 func _fire_ruler() -> void:
 	var viewport_size: Vector2 = get_viewport_rect().size
@@ -387,9 +386,9 @@ func _fire_ruler() -> void:
 	var center: Vector2 = camera.get_screen_center_position() if camera else player.global_position
 	var world_size: Vector2 = viewport_size / (camera.zoom if camera else Vector2.ONE)
 	var lvl: int = get_weapon_level("ruler")
-	var ruler_scale: float = clampf(0.30 + 0.06 * float(lvl - 1), 0.30, 1.0)
+	var ruler_scale: float = clampf(0.18 + 0.05 * float(lvl - 1), 0.18, 0.65)
 	if lvl >= 10:
-		ruler_scale = 1.0
+		ruler_scale = 0.65
 
 	# Select side of screen with more enemies (Top, Bottom, Left, Right)
 	var enemies = get_tree().get_nodes_in_group("enemies")

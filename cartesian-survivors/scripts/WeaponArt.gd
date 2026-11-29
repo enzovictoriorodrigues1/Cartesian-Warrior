@@ -85,12 +85,14 @@ func _draw_pencil() -> void:
 func _draw_compass() -> void:
 	var radius := extent.x * 0.5
 	var glow := 0.26 + 0.08 * sin(elapsed * 5.0)
-	draw_circle(Vector2.ZERO, radius, Color(0.15, 0.62, 0.79, 0.07))
-	draw_arc(Vector2.ZERO, radius, 0.0, TAU, 96, Color(0.14, 0.63, 0.83, glow), 10.0)
-	draw_arc(Vector2.ZERO, radius, 0.0, TAU, 96, Color("#438da5"), 2.0)
-	for index in range(12):
-		var angle := index * TAU / 12.0
-		draw_arc(Vector2.ZERO, radius - 10.0, angle, angle + 0.22, 6, Color(0.32, 0.75, 0.85, 0.46), 2.0)
+	var full_circle: bool = bool(get_parent().get_meta("compass_full_circle", false)) if get_parent() and get_parent().has_meta("compass_full_circle") else false
+	if full_circle:
+		draw_circle(Vector2.ZERO, radius, Color(0.15, 0.62, 0.79, 0.07))
+		draw_arc(Vector2.ZERO, radius, 0.0, TAU, 96, Color(0.14, 0.63, 0.83, glow), 10.0)
+		draw_arc(Vector2.ZERO, radius, 0.0, TAU, 96, Color("#438da5"), 2.0)
+		for index in range(12):
+			var angle := index * TAU / 12.0
+			draw_arc(Vector2.ZERO, radius - 10.0, angle, angle + 0.22, 6, Color(0.32, 0.75, 0.85, 0.46), 2.0)
 	var num_points: int = int(get_parent().get_meta("compass_points", 2)) if get_parent() and get_parent().has_meta("compass_points") else 2
 	for index in range(num_points):
 		var angle := float(index) * (TAU / float(num_points))
@@ -107,13 +109,10 @@ func _draw_set_square() -> void:
 	_draw_sprite(extent, Vector2.ZERO, Color(1.0, 1.0, 1.0, fade))
 
 func _draw_protractor() -> void:
-	var shift := sin(elapsed * 9.0) * 5.0
-	var glow := 0.35 + 0.12 * sin(elapsed * 11.0)
-	for layer in range(3, 0, -1):
-		var offset := Vector2(-layer * 9.0, shift + layer * 3.0)
-		draw_line(offset + Vector2(-extent.x * 0.42, 2), offset + Vector2(extent.x * 0.46, 2), Color(0.29, 0.91, 0.66, glow / float(layer + 1)), 2.0)
-	_draw_sprite(Vector2(extent.x, maxf(24.0, extent.y * 1.6)))
-	draw_rect(Rect2(Vector2(-2, 9), Vector2(4, 4)), Color("#ffcb59"))
+	var glow := 0.35 + 0.12 * sin(elapsed * 14.0)
+	draw_line(Vector2(-extent.x * 0.42, 4), Vector2(extent.x * 0.42, 4), Color(0.29, 0.91, 0.66, glow), 2.0)
+	_draw_sprite(extent)
+	draw_rect(Rect2(Vector2(-2, 3), Vector2(4, 4)), Color("#ffcb59"))
 
 func _draw_ruler() -> void:
 	var side := signf(travel_direction.rotated(-global_rotation).y)

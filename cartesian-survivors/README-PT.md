@@ -169,3 +169,62 @@ Os ataques são automáticos; não há botão de ataque manual descrito nos cont
 ---
 
 README descritivo baseado nos scripts, cenas e configurações presentes no projeto. Como o jogo pode mudar, confira os arquivos-fonte se houver divergência com uma versão executável.
+
+---
+
+## Projeto Final de CDI — AP2 (UNICATÓLICA RN | Engenharia de Software | 2026.2)
+
+### 1. Problema, Objetivos e Integrantes
+- **Problema:** Estudantes de Cálculo Diferencial e Integral (CDI) frequentemente têm dificuldade em conectar manipulações algébricas (funções, limites, derivadas e integrais) com sua representação visual no plano cartesiano.
+- **Objetivo:** Gamificar a resolução de problemas das Aulas 1 a 4 dentro de um jogo de sobrevivência 2D (*Cartesian Survivors*), no qual cada quadrante do plano cartesiano representa um módulo de CDI. Resolver desafios nas estações matemáticas e baús mímicos exibe o gráfico em tempo real (`FunctionGraph.gd`), renderiza equações em LaTeX (`MathLatexView.gd`) e concede recompensas de combate/progressão.
+- **Integrantes:** Enzo Victório Rodrigues *(adicione os demais integrantes do grupo, se houver)*.
+- **Tecnologia e Arquitetura:** Godot 4.7 (GDScript), tema visual em plano cartesiano (`shaders/cartesian_grid.gdshader`), renderização de equações LaTeX em `CanvasItem` (`scripts/MathLatex.gd`, `scripts/MathLatexView.gd`), plotagem dinâmica de curvas e áreas (`scripts/FunctionGraph.gd`), gerenciador de desafios (`scripts/MimicChallenge.gd`), progressão por quadrantes (`scripts/QuarterManager.gd`) e árvore de habilidades persistente (`scripts/SkillTree.gd`, `scripts/MetaShop.gd`).
+
+### 2. Conteúdo Matemático — Os Quatro Módulos
+
+#### Aula 1 — Funções (Q1)
+Implementado em `_generate_function_problem()` ([scripts/MimicChallenge.gd](scripts/MimicChallenge.gd)) e plotado em [scripts/FunctionGraph.gd](scripts/FunctionGraph.gd), com identificação de **tipo, domínio, imagem, entradas/saídas e gráfico**:
+- **Constante** (`f(x) = c`, Domínio: `ℝ`, Imagem: `{c}`) — ex.: `f(x) = 4`, para `x = -2 → f(-2) = 4`.
+- **Afim** (`f(x) = ax + b`, Domínio: `ℝ`, Imagem: `ℝ`) — ex.: `f(x) = 2x - 3`, para `x = 0 → -3`, `x = 4 → 5`.
+- **Quadrática** (`f(x) = ax² + bx + c`, Domínio: `ℝ`, Imagem: `[y_min, +∞)` quando `a > 0`) — ex.: `f(x) = x² - 4x + 5`, vértice em `x = 2`, mínimo `f(2) = 1`.
+- **Modular** (`f(x) = |x - h| + k`, Domínio: `ℝ`, Imagem: `[k, +∞)`) — ex.: `f(x) = |x - 2| + 1`, para `x = -1 → f(-1) = 4`.
+- **Exponencial** (`f(x) = b^x`, Domínio: `ℝ`, Imagem: `(0, +∞)`) — ex.: `f(x) = 2^x`, para `x = 3 → f(3) = 8`.
+- **Logarítmica** (`f(x) = log₂(x - h)`, Domínio: `x > h`, Imagem: `ℝ`) — ex.: `f(x) = log₂(x - 1)`, para `x = 5 → log₂(4) = 2`.
+- **Trigonométrica** (`f(x) = a·sin(x)` ou `a·cos(x)`, Domínio: `ℝ`, Imagem: `[-a, a]`) — ex.: `f(x) = 3·cos(x)`, para `x = π → -3`.
+- **Racional, Raiz e Composição:** Domínio de `1/(x - a)` (`ℝ \ {a}`), `√(x - a)` (`x ≥ a`), `1/√(x - a)` (`x > a`) e `f(g(x))`.
+- **Interpretação no projeto:** O jogador explora o próprio plano `(x, y)` e usa os gráficos e domínios para desbloquear pontos de habilidade no Q1.
+
+#### Aula 2 — Limites (Q2)
+Implementado em `_generate_limit_problem()` ([scripts/MimicChallenge.gd](scripts/MimicChallenge.gd)):
+- **Indeterminações `0/0` e fatoração:** `lim_{x→a} (x² - a²)/(x - a) = 2a`, `lim_{x→a} (x³ - a³)/(x - a) = 3a²` e `lim_{x→a} (x² + bx - a(a+b))/(x - a) = 2a + b`.
+- **Racionalização e limite fundamental trigonométrico:** `lim_{x→0} (√(x + a) - √a)/x = 1/(2√a)` e `lim_{x→0} sin(ax)/x = a`.
+- **Limites no infinito:** `lim_{x→∞} P(x)/Q(x)` comparando graus (`0`, `∞`, ou razão dos coeficientes líderes).
+- **Casos de inexistência:** `lim_{x→a} (x² + bx + c)/(x - a)` quando o numerador não se anula em `a` → `"não existe (infinito)"`, com assíntota vertical marcada no gráfico.
+- **Interpretação no projeto:** Modela o comportamento assintótico e descontinuidades removíveis no gráfico antes do desbloqueio do Q3.
+
+#### Aula 3 — Derivadas (Q3)
+Implementado em `_generate_derivative_problem()` ([scripts/MimicChallenge.gd](scripts/MimicChallenge.gd)) com **6 regras distintas**:
+1. **Constante:** `f(x) = c → f'(x) = 0`.
+2. **Potência:** `f(x) = c·x^n → f'(x) = c·n·x^(n-1)` (ex.: `f(x) = 3x² → f'(2) = 12`).
+3. **Soma/Subtração:** `f(x) = ax² + bx + c·x^n → f'(x) = 2ax + b + c·n·x^(n-1)`.
+4. **Produto:** `f(x) = (ax)(x² + b) → f'(x) = 3ax² + ab`.
+5. **Quociente:** `f(x) = (ax + b)/(x + d) → f'(x) = (ad - b)/(x + d)²` (ex.: `f(x) = (2x + 1)/(x + 1)` em `x = 0 → f'(0) = 1`).
+6. **Cadeia:** `f(x) = (mx + k)^n → f'(x) = n·m·(mx + k)^(n-1)`.
+- **Interpretação no projeto:** Representa a taxa de variação instantânea da curva no ponto destacado no gráfico.
+
+#### Aula 4 — Integrais (Q4)
+Implementado em `_generate_integral_problem()` ([scripts/MimicChallenge.gd](scripts/MimicChallenge.gd)) com **6 regras distintas** (indefinidas e definidas, com sombreamento de área em `FunctionGraph.gd`):
+1. **Constante (definida):** `∫_a^b c dx = c(b - a)` (ex.: `∫_1^4 3 dx = 9`).
+2. **Potência (indefinida):** `∫ c·x^n dx = (c/(n+1))·x^(n+1)` (ex.: `∫ 3x² dx = x³`).
+3. **Soma/Subtração (indefinida):** `∫ (ax² + bx + c) dx = (a/3)x³ + (b/2)x² + cx`.
+4. **Exponencial (definida):** `∫_0^{ln(k)} e^x dx = k - 1` (ex.: `∫_0^{ln(4)} e^x dx = 3`).
+5. **Trigonométrica (definida):** `∫_0^{π/2} a·cos(x) dx = a` e `∫_0^{π/2} a·sin(x) dx = a`.
+6. **Substituição (definida, `u = x + k`):** `∫_0^1 n(x + k)^(n-1) dx = (1 + k)^n - k^n` (ex.: `∫_0^1 2(x + 1) dx = 3`).
+7. **TFC e Área sob a curva:** cálculo de `F(b) - F(a)` com área hachurada no gráfico.
+
+### 3. Registro de Prompts de IA e Validação Humana
+
+| Ferramenta | Objetivo | Resumo do Prompt | Resultado e Ajustes | Validação Humana |
+|---|---|---|---|---|
+| **Antigravity (Gemini)** | Expandir módulos matemáticos para atender à rubrica de CDI (AP2) | *"compare the most updated main with the other remote branch quarter-progression; is this project congruent with the project requirements? implement this and update readme"* | Adicionados tipos de função (constante, afim, modular, exponencial, logarítmica, trigonométrica), regras de derivação (constante, quociente) e regras de integração (constante, exponencial, trigonométrica, substituição) em `MimicChallenge.gd` e `FunctionGraph.gd`, além da atualização de `test_runner.gd`. | Conferência algébrica manual dos geradores e das fórmulas de saída; validação dos casos de teste em `tests/test_runner.gd` e revisão das justificativas matemáticas no README. |
+| **Antigravity (Gemini)** | Organizar repositório e documentação | *"pull the main from cartesian survivors and place it on a local branch ending; add everything from the quarter-progression"* | Merge da branch `origin/work/quarter-progression` na branch `ending` preservando Skill Tree, LaTeX, gráficos e testes. | Revisão do histórico de commits e verificação dos arquivos alterados via `git diff`. |

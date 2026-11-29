@@ -3,17 +3,18 @@ class_name FunctionGraph extends Control
 ## Graph drawing area for mathematical function visualization
 ## Supports: functions, limits, derivatives, integrals
 
-@export var graph_width: float = 560.0
-@export var graph_height: float = 380.0
-@export var margin: float = 40.0
-@export var grid_color: Color = Color("#3a3652")
-@export var axis_color: Color = Color("#5a5672")
-@export var function_color: Color = Color("#ffcb59")
-@export var highlight_color: Color = Color("#58e68c")
-@export var point_color: Color = Color("#ea4e58")
-@export var area_color: Color = Color("#ffcb59", 0.25)
+@export var graph_width: float = 620.0
+@export var graph_height: float = 450.0
+@export var margin: float = 48.0
+@export var grid_color: Color = Color("#d8e2ee")
+@export var axis_color: Color = Color("#2c3142")
+@export var function_color: Color = Color("#1e5aa8")
+@export var highlight_color: Color = Color("#168a53")
+@export var point_color: Color = Color("#c93b44")
+@export var area_color: Color = Color("#1e5aa8", 0.20)
 
-var function_type: String = ""  # "polynomial", "rational", "sqrt", "composite", "limit", "derivative", "integral"
+var function_type: String = ""  # "polynomial", "rational", "sqrt", "composite", "callable", "limit", "derivative", "integral"
+var custom_callable: Callable = Callable()
 var coefficients: Array[float] = []  # [a, b, c] for ax²+bx+c
 var rational_num: Array[float] = []
 var rational_den: Array[float] = []
@@ -77,10 +78,21 @@ func set_sqrt(shift: float, denom: bool, eval_x: float = 0.0) -> void:
 
 func set_composite(f_func: Callable, g_func: Callable, eval_x: float = 0.0, _f_str: String = "", _g_str: String = "") -> void:
 	function_type = "composite"
+	custom_callable = Callable()
 	composite_f = f_func
 	composite_g = g_func
 	x_eval = eval_x
 	domain_exclude = []
+	x_range = Vector2(-10, 10)
+	auto_range = true
+	_update_auto_range()
+	queue_redraw()
+
+func set_callable(fn: Callable, eval_x: float = 0.0, exclusions: Array[float] = []) -> void:
+	function_type = "callable"
+	custom_callable = fn
+	x_eval = eval_x
+	domain_exclude = exclusions
 	x_range = Vector2(-10, 10)
 	auto_range = true
 	_update_auto_range()
@@ -112,6 +124,7 @@ func set_limit_callable(fn: Callable, point: float, exclusions: Array[float] = [
 
 func set_derivative(coeffs: Array[float], order: int = 1, eval_x: float = 0.0) -> void:
 	function_type = "derivative"
+	custom_callable = Callable()
 	coefficients = coeffs
 	derivative_order = order
 	x_eval = eval_x
@@ -121,9 +134,35 @@ func set_derivative(coeffs: Array[float], order: int = 1, eval_x: float = 0.0) -
 	_update_auto_range()
 	queue_redraw()
 
+func set_derivative_callable(fn: Callable, eval_x: float = 0.0, exclusions: Array[float] = []) -> void:
+	function_type = "derivative"
+	custom_callable = fn
+	coefficients = []
+	derivative_order = 1
+	x_eval = eval_x
+	domain_exclude = exclusions
+	x_range = Vector2(-10, 10)
+	auto_range = true
+	_update_auto_range()
+	queue_redraw()
+
 func set_integral(coeffs: Array[float], lower: float, upper: float, show_area_flag: bool = true) -> void:
 	function_type = "integral"
+	custom_callable = Callable()
 	coefficients = coeffs
+	integral_lower = lower
+	integral_upper = upper
+	show_area = show_area_flag
+	domain_exclude = []
+	x_range = Vector2(-10, 10)
+	auto_range = true
+	_update_auto_range()
+	queue_redraw()
+
+func set_integral_callable(fn: Callable, lower: float, upper: float, show_area_flag: bool = true) -> void:
+	function_type = "integral"
+	custom_callable = fn
+	coefficients = []
 	integral_lower = lower
 	integral_upper = upper
 	show_area = show_area_flag
@@ -177,6 +216,10 @@ func _evaluate(x: float) -> float:
 			if composite_g and composite_f:
 				return composite_f.call(composite_g.call(x))
 			return NAN
+		"callable":
+			if custom_callable.is_valid():
+				return float(custom_callable.call(x))
+			return NAN
 		"limit":
 			if limit_callable.is_valid():
 				return float(limit_callable.call(x))
@@ -185,8 +228,12 @@ func _evaluate(x: float) -> float:
 				return NAN
 			return _eval_poly(rational_num, x) / den
 		"derivative":
+			if custom_callable.is_valid():
+				return float(custom_callable.call(x))
 			return _eval_derivative(coefficients, x, derivative_order)
 		"integral":
+			if custom_callable.is_valid():
+				return float(custom_callable.call(x))
 			return _eval_poly(coefficients, x)
 	return NAN
 
@@ -233,6 +280,14 @@ func _is_excluded(x: float) -> bool:
 			return true
 	return false
 
+func _graph_font() -> Font:
+	if not Engine.is_editor_hint() and has_node("/root/Icons"):
+		var icons_node := get_node("/root/Icons")
+		if "ui_font" in icons_node and icons_node.ui_font != null:
+			return icons_node.ui_font
+	var f := get_theme_font("font")
+	return f if f != null else ThemeDB.fallback_font
+
 func _draw() -> void:
 	var rect_size := size
 	if rect_size.x <= 0.0 or rect_size.y <= 0.0:
@@ -240,8 +295,8 @@ func _draw() -> void:
 	var rect := Rect2(Vector2.ZERO, rect_size)
 	var plot_rect := Rect2(margin, margin, rect.size.x - 2*margin, rect.size.y - 2*margin)
 
-	# Background
-	draw_rect(rect, Color("#1a1826"))
+	# Background (graph paper)
+	draw_rect(rect, Color("#f7f2e6"))
 
 	# Grid lines
 	var grid_step_x := _nice_grid_step((x_range.y - x_range.x) / 8.0)
@@ -269,23 +324,30 @@ func _draw() -> void:
 	var zero_x := _world_to_screen_x(0.0, plot_rect)
 	var zero_y := _world_to_screen_y(0.0, plot_rect)
 
-	# Y-axis
+	var gfont := _graph_font()
+	# Y-axis with arrowhead + "y"
 	if zero_x >= plot_rect.position.x and zero_x <= plot_rect.position.x + plot_rect.size.x:
-		draw_line(Vector2(zero_x, plot_rect.position.y), Vector2(zero_x, plot_rect.position.y + plot_rect.size.y), axis_color, 2.0)
+		var top_pt := Vector2(roundf(zero_x), plot_rect.position.y)
+		draw_line(top_pt, Vector2(roundf(zero_x), plot_rect.position.y + plot_rect.size.y), axis_color, 2.0)
+		draw_polyline(PackedVector2Array([top_pt + Vector2(-5, 8), top_pt, top_pt + Vector2(5, 8)]), axis_color, 2.0, true)
+		draw_string(gfont, top_pt + Vector2(8, 14), "y", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, axis_color)
 
-	# X-axis
+	# X-axis with arrowhead + "x"
 	if zero_y >= plot_rect.position.y and zero_y <= plot_rect.position.y + plot_rect.size.y:
-		draw_line(Vector2(plot_rect.position.x, zero_y), Vector2(plot_rect.position.x + plot_rect.size.x, zero_y), axis_color, 2.0)
+		var right_pt := Vector2(plot_rect.position.x + plot_rect.size.x, roundf(zero_y))
+		draw_line(Vector2(plot_rect.position.x, roundf(zero_y)), right_pt, axis_color, 2.0)
+		draw_polyline(PackedVector2Array([right_pt + Vector2(-8, -5), right_pt, right_pt + Vector2(-8, 5)]), axis_color, 2.0, true)
+		draw_string(gfont, right_pt + Vector2(-14, -10), "x", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, axis_color)
 
 	# Axis labels
-	var font_size := 12
+	var font_size := 13
 	# X-axis labels
 	x = x_start
 	while x <= x_range.y + grid_step_x:
 		var px := _world_to_screen_x(x, plot_rect)
 		if px >= plot_rect.position.x and px <= plot_rect.position.x + plot_rect.size.x and abs(x) > 0.001:
 			var label := _format_number(x)
-			draw_string(get_theme_font("font"), Vector2(px - 8, plot_rect.position.y + plot_rect.size.y + 18), label, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size, axis_color)
+			draw_string(gfont, Vector2(roundf(px - 10), roundf(plot_rect.position.y + plot_rect.size.y + 20)), label, HORIZONTAL_ALIGNMENT_CENTER, -1, font_size, axis_color)
 		x += grid_step_x
 
 	# Y-axis labels
@@ -294,11 +356,11 @@ func _draw() -> void:
 		var py := _world_to_screen_y(y, plot_rect)
 		if py >= plot_rect.position.y and py <= plot_rect.position.y + plot_rect.size.y and abs(y) > 0.001:
 			var label := _format_number(y)
-			draw_string(get_theme_font("font"), Vector2(plot_rect.position.x - 42, py + 4), label, HORIZONTAL_ALIGNMENT_RIGHT, -1, font_size, axis_color)
+			draw_string(gfont, Vector2(4.0, roundf(py + 4)), label, HORIZONTAL_ALIGNMENT_RIGHT, margin - 8.0, font_size, axis_color)
 		y += grid_step_y
 
 	# Origin label
-	draw_string(get_theme_font("font"), Vector2(zero_x + 4, zero_y + 16), "0", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, axis_color)
+	draw_string(gfont, Vector2(roundf(zero_x + 5), roundf(zero_y + 18)), "0", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, axis_color)
 
 	# Function curve
 	_draw_function(plot_rect)
@@ -388,7 +450,7 @@ static func _clip_segment_to_y(p1: Vector2, p2: Vector2, y_min: float, y_max: fl
 
 func _draw_highlights(plot_rect: Rect2) -> void:
 	match function_type:
-		"polynomial", "rational", "sqrt", "composite":
+		"polynomial", "rational", "sqrt", "composite", "callable":
 			# Marca só a posição de x. Sem ponto em f(x), sem linhas-guia e sem
 			# rótulo de coordenadas: o gráfico apoia a leitura, não entrega a
 			# resposta do desafio.
@@ -402,15 +464,15 @@ func _draw_highlights(plot_rect: Rect2) -> void:
 				_draw_vertical_marker(plot_rect, limit_point)
 				var px := _world_to_screen_x(limit_point, plot_rect)
 				if _in_plot_x(px, plot_rect):
-					draw_string(get_theme_font("font"), Vector2(px + 6, plot_rect.position.y + 18), "x → %s" % _format_number(limit_point), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("#ea4e58"))
+					draw_string(_graph_font(), Vector2(roundf(px + 6), roundf(plot_rect.position.y + 18)), "x → %s" % _format_number(limit_point), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, point_color)
 
 		"derivative":
 			# Apenas o ponto sobre a curva em x. Sem reta tangente (a inclinação
 			# é a resposta) e sem rótulo f'(x).
-			if not coefficients.is_empty():
+			if not coefficients.is_empty() or custom_callable.is_valid():
 				var px := _world_to_screen_x(x_eval, plot_rect)
 				if _in_plot_x(px, plot_rect):
-					var y_func := _eval_poly(coefficients, x_eval)
+					var y_func := float(custom_callable.call(x_eval)) if custom_callable.is_valid() else _eval_poly(coefficients, x_eval)
 					if not is_nan(y_func) and not is_inf(y_func):
 						_draw_vertical_marker(plot_rect, x_eval)
 						var py := _world_to_screen_y(y_func, plot_rect)

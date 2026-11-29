@@ -112,3 +112,16 @@ The configured start scene is [`scenes/MainMenu.tscn`](scenes/MainMenu.tscn); ga
 ## Configuration notes
 
 Gameplay tuning values live in [`scripts/BalanceConfig.gd`](scripts/BalanceConfig.gd): the regular miniboss interval range (30–45 s), sector-boss schedule, final boss and victory time (900 s), mimic chance, spawn pacing, weapon damage, and the reduced per-level meta upgrade scaling. Permanent meta upgrades are configured there as well.
+
+---
+
+## CDI Final Project — AP2 (UNICATÓLICA RN | Software Engineering | 2026.2)
+
+- **Problem & Goal:** Gamify Differential and Integral Calculus (Modules 1–4: Functions, Limits, Derivatives, Integrals) inside a 2D Cartesian-plane survival game with real-time curve/area plotting ([`scripts/FunctionGraph.gd`](scripts/FunctionGraph.gd)) and LaTeX equation rendering ([`scripts/MathLatexView.gd`](scripts/MathLatexView.gd)).
+- **Team:** Enzo Victório Rodrigues *(add additional group members if applicable)*.
+- **Implemented Math Modules** (in [`scripts/MimicChallenge.gd`](scripts/MimicChallenge.gd)):
+  - **Module 1 — Functions (Q1):** Constant, affine, quadratic, absolute-value (modular), exponential, logarithmic, trigonometric, rational/sqrt domains, image, and function composition `f(g(x))`, displaying type, domain, image, and sample values/graph.
+  - **Module 2 — Limits (Q2):** Finite-point limits (`(x²-a²)/(x-a)`, `(x³-a³)/(x-a)`, `(√(x+a)-√a)/x`, `sin(ax)/x`), limits at infinity, `0/0` indeterminations, and non-existence cases (`"não existe (infinito)"`).
+  - **Module 3 — Derivatives (Q3):** 6 rules — Constant, Power, Sum/Difference, Product, Quotient, and Chain.
+  - **Module 4 — Integrals (Q4):** 6 rules — Constant, Power, Sum/Difference, Exponential, Trigonometric, and Substitution (`u = x + k`), covering both indefinite and definite integrals (FTC + shaded area).
+- **AI Prompt Log & Human Validation:** See the detailed Portuguese table in [`README-PT.md`](README-PT.md#3-registro-de-prompts-de-ia-e-validação-humana) documenting the AI prompts used, adjustments made, and manual algebraic/test verification.

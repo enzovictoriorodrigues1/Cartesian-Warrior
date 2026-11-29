@@ -7,6 +7,11 @@ const QUARTER_MATH_TYPES := {
 	2: "Derivadas (definição, regras, aplicações)",
 	3: "Integrais (indefinida, definida, TFC)"
 }
+const QUARTER_XP_MULTIPLIERS := [1.0, 1.35, 1.75, 2.25]
+const QUARTER_DROP_MULTIPLIERS := [1.0, 1.25, 1.5, 1.8]
+
+signal quarter_unlocked(quarter_index: int)
+
 var unlocked_quarters: int = 1
 var miniboss_kills: int = 0
 var miniboss_kill_times: Array[float] = []  # Track when minibosses were killed
@@ -27,7 +32,19 @@ func is_quarter_unlocked(index: int) -> bool:
 
 func unlock_next_quarter() -> void:
 	if unlocked_quarters < QUARTERS.size():
+		var new_index := unlocked_quarters
 		unlocked_quarters += 1
+		quarter_unlocked.emit(new_index)
+
+func get_xp_multiplier(quarter_index: int) -> float:
+	if quarter_index >= 0 and quarter_index < QUARTER_XP_MULTIPLIERS.size():
+		return QUARTER_XP_MULTIPLIERS[quarter_index]
+	return 1.0
+
+func get_drop_multiplier(quarter_index: int) -> float:
+	if quarter_index >= 0 and quarter_index < QUARTER_DROP_MULTIPLIERS.size():
+		return QUARTER_DROP_MULTIPLIERS[quarter_index]
+	return 1.0
 
 func on_miniboss_killed(kill_time: float) -> void:
 	miniboss_kills += 1
@@ -41,6 +58,9 @@ func on_miniboss_killed(kill_time: float) -> void:
 
 func can_open_chest() -> bool:
 	return miniboss_kills > 0
+
+func grant_chest_token() -> void:
+	miniboss_kills += 1
 
 func consume_miniboss_kill() -> bool:
 	if miniboss_kills <= 0: return false

@@ -257,13 +257,17 @@ func _die_deferred() -> void:
 			gem_count = BalanceConfig.miniboss_xp_gems
 		else:
 			gem_count = BalanceConfig.common_xp_gems
+		var death_q := QuarterManager.get_quarter_index_at(death_position)
+		var q_xp_mult := QuarterManager.get_xp_multiplier(death_q)
 		for i in range(gem_count):
 			var gem := gem_scene.instantiate() as Node2D
 			if gem:
+				if "xp_value" in gem:
+					gem.xp_value *= q_xp_mult
 				drop_parent.add_child(gem)
 				var offset := Vector2.ZERO if gem_count == 1 else Vector2.from_angle(TAU * float(i) / float(gem_count)) * 26.0
 				gem.global_position = death_position + offset
-	var pickup_chance: float = BalanceConfig.math_pickup_drop_chance + MetaShop.acquire().get_math_pickup_chance_bonus()
+	var pickup_chance: float = (BalanceConfig.math_pickup_drop_chance + MetaShop.acquire().get_math_pickup_chance_bonus()) * QuarterManager.get_drop_multiplier(QuarterManager.get_quarter_index_at(death_position))
 	if math_pickup_scene and drop_parent and not bool(get_meta("suppress_math_pickup_drop", false)) and randf() < pickup_chance:
 		var pickup := math_pickup_scene.instantiate() as Area2D
 		if pickup:
@@ -291,10 +295,14 @@ func _die_deferred() -> void:
 			ui.show_victory()
 	elif sector_boss:
 		# Apenas chefes de setor liberam quadrante e dão baú.
-		# Minibosses frequentes (30-45 s) são só elites com XP.
 		QuarterManager.on_miniboss_killed(survival_time)
 		if ui and ui.has_method("notify_sector_boss_defeated"):
 			ui.notify_sector_boss_defeated(variant)
+		var chest_manager := get_tree().get_first_node_in_group("map_chest_manager")
+		if chest_manager and chest_manager.has_method("spawn_miniboss_chest"):
+			chest_manager.spawn_miniboss_chest(death_position)
+	elif is_miniboss:
+		QuarterManager.grant_chest_token()
 		var chest_manager := get_tree().get_first_node_in_group("map_chest_manager")
 		if chest_manager and chest_manager.has_method("spawn_miniboss_chest"):
 			chest_manager.spawn_miniboss_chest(death_position)
