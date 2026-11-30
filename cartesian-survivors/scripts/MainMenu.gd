@@ -24,15 +24,15 @@ func _ready() -> void:
 	theme = Icons.ui_theme
 	cached_font = Icons.ui_font
 	_base_card_styles["p1"] = p1_card.get_theme_stylebox("panel").duplicate()
-	_base_card_styles["p2"] = p2_card.get_theme_stylebox("panel").duplicate()
 	p1_desc.text = "Equilibrado e fácil de aprender.\nDispara grafite em linha reta."
-	p2_desc.text = "Mais veloz e com maior coleta.\nO Compasso orbita e fatia inimigos."
 	p1_button.pressed.connect(func(): _select_character("p1"))
-	p2_button.pressed.connect(func(): _select_character("p2"))
+	if p2_card:
+		p2_card.visible = false
 	start_button.pressed.connect(_on_start_pressed)
 	back_button.pressed.connect(_show_home)
+	current_selection = "p1"
 	if has_node("/root/GameState"):
-		current_selection = get_node("/root/GameState").selected_character
+		get_node("/root/GameState").selected_character = "p1"
 	_update_card_styles()
 	selection_view.hide()
 	_build_menu_layer()
@@ -169,16 +169,8 @@ func _select_character(char_id: String) -> void:
 
 func _update_card_styles() -> void:
 	var active_border := Color(1.0, 0.85, 0.35, 1.0)
-	var p1_border := Color(0.2, 0.8, 0.4, 0.4)
-	var p2_border := Color(0.35, 0.62, 1.0, 0.45)
-	_set_card_border(p1_card, "p1", active_border if current_selection == "p1" else p1_border)
-	_set_card_border(p2_card, "p2", active_border if current_selection == "p2" else p2_border)
-	if current_selection == "p1":
-		p1_button.text = Icons.with("check", "SELECIONADO")
-		p2_button.text = Icons.with("circle", "SELECIONAR")
-	else:
-		p1_button.text = Icons.with("circle", "SELECIONAR")
-		p2_button.text = Icons.with("check", "SELECIONADO")
+	_set_card_border(p1_card, "p1", active_border)
+	p1_button.text = Icons.with("check", "SELECIONADO")
 
 func _set_card_border(card: PanelContainer, char_id: String, color: Color) -> void:
 	var base: StyleBoxFlat = _base_card_styles.get(char_id, card.get_theme_stylebox("panel"))
@@ -192,6 +184,12 @@ func _set_card_border(card: PanelContainer, char_id: String, color: Color) -> vo
 	card.add_theme_stylebox_override("panel", style)
 
 func _on_start_pressed() -> void:
+	if has_node("/root/GameState") and not get_node("/root/GameState").how_to_play_shown:
+		_show_how_to_play_modal()
+		return
+	_start_run()
+
+func _start_run() -> void:
 	QuarterManager.reset()
 	if has_node("/root/GameState"):
 		var gs := get_node("/root/GameState")
@@ -199,3 +197,68 @@ func _on_start_pressed() -> void:
 		# Garante que as compras feitas na Skill Tree valham nesta partida.
 		gs.reload_meta()
 	get_tree().change_scene_to_file("res://scenes/Main.tscn")
+
+func _show_how_to_play_modal() -> void:
+	var overlay := ColorRect.new()
+	overlay.name = "HowToPlayModal"
+	overlay.color = Color(0.05, 0.06, 0.10, 0.88)
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	overlay.z_index = 100
+	add_child(overlay)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(720, 440)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#1e2030")
+	style.border_color = Color("#ffcb59")
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(12)
+	style.content_margin_left = 28
+	style.content_margin_right = 28
+	style.content_margin_top = 24
+	style.content_margin_bottom = 24
+	panel.add_theme_stylebox_override("panel", style)
+	center.add_child(panel)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 14)
+	panel.add_child(vbox)
+
+	var heading := Label.new()
+	heading.text = Icons.with("book-open", "COMO JOGAR — CARTESIAN SURVIVORS")
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 26)
+	heading.add_theme_color_override("font_color", Color("#ffcb59"))
+	vbox.add_child(heading)
+
+	var body := Label.new()
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_theme_font_size_override("font_size", 18)
+	body.add_theme_color_override("font_color", Color("#e6edf7"))
+	body.text = (
+		"• Movimento: WASD ou Setas (os ataques são automáticos).\n" +
+		"• Interagir: Pressione E perto de estações matemáticas ou baús.\n" +
+		"• Quadrantes: Você começa no Q1 (Funções). Derrote os chefes de setor em 4 min, 8 min e 12 min para liberar Q2 (Limites), Q3 (Derivadas) e Q4 (Integrais).\n" +
+		"• Desafios & Recompensas: Os inimigos ficam muito mais fortes com o tempo — resolva exercícios para ganhar Conhecimento, XP extra, cura e bônus de poder.\n" +
+		"• Outros: Esc pausa a partida | Roda do mouse dá zoom | F11 tela cheia."
+	)
+	vbox.add_child(body)
+
+	var start_btn := Button.new()
+	start_btn.text = Icons.with("play", "Começar Partida")
+	start_btn.custom_minimum_size = Vector2(240, 48)
+	start_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	start_btn.add_theme_font_size_override("font_size", 20)
+	start_btn.pressed.connect(func():
+		if has_node("/root/GameState"):
+			get_node("/root/GameState").how_to_play_shown = true
+		overlay.queue_free()
+		_start_run()
+	)
+	vbox.add_child(start_btn)
+	start_btn.grab_focus()

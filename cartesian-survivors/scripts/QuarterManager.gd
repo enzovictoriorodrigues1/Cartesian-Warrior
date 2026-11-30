@@ -50,9 +50,9 @@ func on_miniboss_killed(kill_time: float) -> void:
 	miniboss_kills += 1
 	miniboss_kill_times.append(kill_time)
 	# Um kill desbloqueia no máximo um quadrante, mas o tempo exigido é
-	# cumulativo (Q2 em 3min, Q3 em 6min, Q4 em 9min). Assim um kill tardio
+	# cumulativo (Q2 em 4min, Q3 em 8min, Q4 em 12min). Assim um kill tardio
 	# não deixa a progressão presa numa janela que já passou.
-	var required_time := 180.0 * float(unlocked_quarters)
+	var required_time := 240.0 * float(unlocked_quarters)
 	if kill_time >= required_time and unlocked_quarters < QUARTERS.size():
 		unlock_next_quarter()
 

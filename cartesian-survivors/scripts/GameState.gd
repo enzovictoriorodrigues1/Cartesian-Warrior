@@ -2,6 +2,7 @@ extends Node
 
 var selected_character: String = "p1"
 var quarter_tutorial_shown: bool = false
+var how_to_play_shown: bool = false
 
 # MetaShop instance for persistent access
 var meta_shop: MetaShop

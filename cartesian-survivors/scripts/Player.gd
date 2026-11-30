@@ -141,16 +141,20 @@ func _shoot() -> void:
 
 	var pencil_lvl: int = weapon_manager.get_weapon_level("pencil") if weapon_manager else 1
 	var base_count: int = 1
-	if pencil_lvl >= 8:
+	if pencil_lvl >= 10:
+		base_count = 5
+	elif pencil_lvl >= 8:
+		base_count = 4
+	elif pencil_lvl >= 6:
 		base_count = 3
-	elif pencil_lvl >= 5:
+	elif pencil_lvl >= 4:
 		base_count = 2
 	var total_count: int = maxi(1, base_count + BalanceConfig.projectile_quantity_bonus)
 	var offsets: Array[float] = []
 	if total_count == 1:
 		offsets.append(0.0)
 	else:
-		var step: float = 0.18
+		var step: float = 0.13
 		var start: float = -step * float(total_count - 1) * 0.5
 		for i in range(total_count):
 			offsets.append(start + step * float(i))
@@ -162,6 +166,7 @@ func _shoot() -> void:
 		var proj_dir: Vector2 = dir.rotated(offset_angle)
 		if "direction" in proj:
 			proj.direction = proj_dir
+			proj.speed = BalanceConfig.projectile_speed * (1.0 + 0.10 * float(pencil_lvl - 1))
 			if weapon_manager:
 				proj.damage = weapon_manager.get_pencil_base_damage()
 				proj.damage_multiplier = weapon_manager.get_total_damage_multiplier

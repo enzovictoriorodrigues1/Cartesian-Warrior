@@ -11,8 +11,8 @@ var spawn_timer: float = 0.0
 var miniboss_index := 0
 var boss_index := 0
 
-# Quarter boss schedule (stat checks) - 3, 6, 9, 12 minutes
-var quarter_boss_schedule: Array[float] = [180.0, 360.0, 540.0, 720.0]
+# Quarter boss schedule (stat checks) - 4, 8, 12 minutes (Q2, Q3, Q4; Q1 starts unlocked)
+var quarter_boss_schedule: Array[float] = [240.0, 480.0, 720.0]
 var quarter_boss_spawned: Array[bool] = []
 
 # Regular miniboss schedule - frequent elites every 30-45 seconds.

@@ -5,14 +5,14 @@ extends Node
 
 # Inimigos
 # Reforço geral: inimigos mais resistentes, rápidos e perigosos.
-var enemy_health_multiplier: float = 1.15
-var enemy_contact_damage_multiplier: float = 1.12
-var enemy_speed_multiplier: float = 1.06
-var regular_health_growth_per_minute: float = 0.70
-var regular_damage_growth_per_minute: float = 0.42
-var miniboss_health_multiplier: float = 1.15
-var boss_health_multiplier: float = 1.12
-var elite_dash_speed_multiplier: float = 1.08
+var enemy_health_multiplier: float = 1.35
+var enemy_contact_damage_multiplier: float = 1.25
+var enemy_speed_multiplier: float = 1.12
+var regular_health_growth_per_minute: float = 1.45
+var regular_damage_growth_per_minute: float = 0.80
+var miniboss_health_multiplier: float = 1.45
+var boss_health_multiplier: float = 1.50
+var elite_dash_speed_multiplier: float = 1.15
 var math_pickup_drop_chance: float = 0.06
 var common_xp_gems: int = 1
 var miniboss_xp_gems: int = 4
@@ -23,7 +23,7 @@ var boss_xp_gems: int = 9
 var player_move_speed_multiplier: float = 1.0
 var player_hp_regen: float = 0.5
 var world_half_size: Vector2 = Vector2(3500.0, 2500.0)
-var projectile_speed: float = 450.0
+var projectile_speed: float = 560.0
 var projectile_quantity_bonus: int = 0
 var projectile_hits_base: int = 1
 var projectile_hits_per_three_levels: int = 1
@@ -50,12 +50,12 @@ var boss_interval: float = 900.0  # 15 minutos (fim da partida)
 var mimic_chest_chance: float = 0.2  # 1 em 5 baús é mimic
 var math_error_hp_cost: float = 15.0  # vida gasta no 1º erro em desafios matemáticos
 var math_error_hp_step: float = 10.0  # aumento de custo em vida a cada novo erro
-var max_active_enemies: int = 45
-var spawn_interval_start: float = 1.2
-var spawn_interval_min: float = 0.35
-var spawn_interval_reduction_per_minute: float = 0.12
-var spawn_wave_growth_seconds: float = 40.0
-var spawn_wave_max_count: int = 5
+var max_active_enemies: int = 60
+var spawn_interval_start: float = 1.1
+var spawn_interval_min: float = 0.28
+var spawn_interval_reduction_per_minute: float = 0.14
+var spawn_wave_growth_seconds: float = 30.0
+var spawn_wave_max_count: int = 7
 
 # Meta Upgrades (Skill Tree)
 # Escalonamento reduzido: cada nível rende menos que antes.

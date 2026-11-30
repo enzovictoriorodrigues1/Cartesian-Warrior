@@ -123,12 +123,13 @@ func _apply_variant_look_and_stats() -> void:
 	if ui and ui.has_method("get_survival_time"):
 		time_mins = ui.get_survival_time() / 60.0
 	if not is_miniboss and not is_boss:
-		health *= 1.0 + time_mins * BalanceConfig.regular_health_growth_per_minute
+		health *= 1.0 + time_mins * BalanceConfig.regular_health_growth_per_minute + pow(maxf(0.0, time_mins - 3.0), 1.45) * 0.45
 		contact_damage *= 1.0 + time_mins * BalanceConfig.regular_damage_growth_per_minute
+		move_speed *= minf(1.85, 1.0 + time_mins * 0.04)
 	elif is_miniboss and not variant.begins_with("quarter_"):
-		# Minibosses frequentes crescem devagar: aparecem a cada 30-45 s.
-		health *= 1.0 + time_mins * 0.30
-		contact_damage *= 1.0 + time_mins * 0.12
+		health *= 1.0 + time_mins * 0.65
+		contact_damage *= 1.0 + time_mins * 0.30
+		move_speed *= minf(1.6, 1.0 + time_mins * 0.025)
 	max_health = health
 	var radius := float(data["radius"])
 	var collider := $CollisionShape2D.shape as CircleShape2D
@@ -267,7 +268,12 @@ func _die_deferred() -> void:
 				drop_parent.add_child(gem)
 				var offset := Vector2.ZERO if gem_count == 1 else Vector2.from_angle(TAU * float(i) / float(gem_count)) * 26.0
 				gem.global_position = death_position + offset
-	var pickup_chance: float = (BalanceConfig.math_pickup_drop_chance + MetaShop.acquire().get_math_pickup_chance_bonus()) * QuarterManager.get_drop_multiplier(QuarterManager.get_quarter_index_at(death_position))
+	var ui := get_tree().get_first_node_in_group("ui")
+	var survival_time: float = 0.0
+	if ui and ui.has_method("get_survival_time"):
+		survival_time = ui.get_survival_time()
+	var late_pickup_scale := clampf(1.0 - (survival_time / 900.0) * 0.70, 0.30, 1.0)
+	var pickup_chance: float = (BalanceConfig.math_pickup_drop_chance + MetaShop.acquire().get_math_pickup_chance_bonus()) * QuarterManager.get_drop_multiplier(QuarterManager.get_quarter_index_at(death_position)) * late_pickup_scale
 	if math_pickup_scene and drop_parent and not bool(get_meta("suppress_math_pickup_drop", false)) and randf() < pickup_chance:
 		var pickup := math_pickup_scene.instantiate() as Area2D
 		if pickup:
@@ -280,14 +286,8 @@ func _die_deferred() -> void:
 		if token:
 			drop_parent.add_child(token)
 			token.global_position = death_position
-	var ui := get_tree().get_first_node_in_group("ui")
 	if ui and ui.has_method("add_kill"):
 		ui.add_kill()
-
-	# Get survival time for quarter unlock logic
-	var survival_time: float = 0.0
-	if ui and ui.has_method("get_survival_time"):
-		survival_time = ui.get_survival_time()
 
 	if is_boss:
 		# Chefe final derrotado: vitória.

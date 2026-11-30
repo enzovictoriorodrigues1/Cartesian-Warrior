@@ -251,7 +251,7 @@ func _show_first_time_quarter_tutorial() -> void:
 			return
 		GameState.quarter_tutorial_shown = true
 	show_boss_banner("compass", "PLANO CARTESIANO — QUADRANTES",
-		"Você começa no Q1 (Funções). Derrote os chefes de setor a cada 3 min para liberar Q2 (Limites), Q3 (Derivadas) e Q4 (Integrais).",
+		"Você começa no Q1 (Funções). Derrote os chefes de setor a cada 4 min para liberar Q2 (4m), Q3 (8m) e Q4 (12m).",
 		Color("#58b6ff"))
 
 ## Painel de status exibido no lado esquerdo quando o jogo é pausado (Esc).
@@ -742,7 +742,7 @@ func _upgrade_pool(manager: WeaponManager) -> Array:
 		{"id": "pencil", "title": "Lápis (Traço Reto de Grafite)", "desc": "Dispara grafite em linha reta. Níveis maiores aumentam dano e perfuração."},
 		{"id": "compass", "title": "Compasso (Circunferência 360°)", "desc": "Ponta e agulha metálicas orbitam em raio circular fatiando em volta."},
 		{"id": "set_square", "title": "Esquadro (Ângulos de 90°)", "desc": "Derruba esquadros giratórios sobre grupos de inimigos."},
-		{"id": "protractor", "title": "Transferidor (Leque de 10°)", "desc": "Dispara mini transferidores em leque a cada 10°, até completar meio círculo (180°) no nível máximo."},
+		{"id": "protractor", "title": "Transferidor (Leque de 18°)", "desc": "Dispara mini transferidores em leque a cada 18°, até completar meio círculo (180°) no nível máximo."},
 		{"id": "ruler", "title": "Régua (Linha Métrica Esmagadora)", "desc": "Varre a tela a partir do lado com mais inimigos."},
 		{"id": "pi_constant", "title": "Constante Pi (Passiva)", "desc": "Expande o raio do Compasso e a área do Transferidor."},
 		{"id": "euler_e", "title": "Número de Euler (Passiva)", "desc": "Aumenta a velocidade de rotação e reduz tempo de recarga das ferramentas."},
@@ -813,9 +813,10 @@ func _upgrade_stat_text(opt_id: String, manager: WeaponManager) -> String:
 	match opt_id:
 		"pencil":
 			parts.append("Dano +%d" % int(BalanceConfig.pencil_damage_per_level))
+			parts.append("Velocidade +10%")
 			if next == 4 or next == 7:
 				parts.append("Recarga -0,1s")
-			if next == 5 or next == 8:
+			if next == 4 or next == 6 or next == 8 or next == 10:
 				parts.append("+1 projétil")
 			if next % 3 == 0:
 				parts.append("Perfuração +1")
@@ -840,10 +841,10 @@ func _upgrade_stat_text(opt_id: String, manager: WeaponManager) -> String:
 				parts.append("Recarga -0,4s")
 		"protractor":
 			parts.append("Dano +%d" % int(BalanceConfig.protractor_damage_per_level))
-			var prev_steps := roundi(lerpf(1.0, 9.0, float(maxi(0, next - 2)) / 9.0))
-			var next_steps := roundi(lerpf(1.0, 9.0, float(next - 1) / 9.0))
+			var prev_steps := roundi(lerpf(1.0, 5.0, float(maxi(0, next - 2)) / 9.0))
+			var next_steps := roundi(lerpf(1.0, 5.0, float(next - 1) / 9.0))
 			if next_steps > prev_steps:
-				parts.append("+%d projéteis (±10°)" % ((next_steps - prev_steps) * 2))
+				parts.append("+%d projéteis (±18°)" % ((next_steps - prev_steps) * 2))
 			if next == 5:
 				parts.append("Recarga -0,5s")
 			elif next == 9:

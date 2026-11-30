@@ -360,7 +360,7 @@ func _fire_protractor() -> void:
 			if delta_vec.length_squared() > 0.0001:
 				aim_dir = delta_vec.normalized()
 
-	var half_steps: int = roundi(lerpf(1.0, 9.0, float(clampi(level, 1, EVOLVED_LEVEL) - 1) / 9.0))
+	var half_steps: int = roundi(lerpf(1.0, 5.0, float(clampi(level, 1, EVOLVED_LEVEL) - 1) / 9.0))
 	var size_scale := 1.0 + _pi_radius_bonus() * 0.015
 	var proj_size := Vector2(30.0, 14.0) * size_scale
 	var shape := RectangleShape2D.new()
@@ -370,7 +370,7 @@ func _fire_protractor() -> void:
 
 	protractor_hits = protractor_hits.filter(is_instance_valid)
 	for step in range(-half_steps, half_steps + 1):
-		var angle_offset := deg_to_rad(float(step) * 10.0)
+		var angle_offset := deg_to_rad(float(step) * 18.0)
 		var dir := aim_dir.rotated(angle_offset)
 		var hit := _make_hitbox(&"protractor", shape, dmg, dir, speed, 1.1, proj_size)
 		hit.global_position = player.global_position + dir * 24.0

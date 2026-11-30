@@ -100,7 +100,7 @@ func _draw_compass() -> void:
 		draw_arc(Vector2.ZERO, radius, angle - 0.68, angle + 0.12, 16, Color("#92faec"), 4.0)
 		draw_set_transform(center, angle - PI * 0.5)
 		_draw_sprite(Vector2(26, 34))
-	draw_set_transform(Vector2.ZERO)
+		draw_set_transform(Vector2.ZERO)
 
 func _draw_set_square() -> void:
 	var fade := clampf((duration - elapsed) * 5.0, 0.0, 1.0)
