@@ -47,6 +47,8 @@ var trajectory_points: PackedVector2Array = PackedVector2Array()
 var trajectory_overlay: ColorRect
 var trajectory_hint: Label
 var trajectory_save_button: Button
+var trajectory_clear_button: Button
+var pause_trajectory_button: Button
 var boss_banner: PanelContainer
 var boss_banner_label: Label
 var boss_banner_tween: Tween
@@ -110,6 +112,19 @@ func _ready() -> void:
 		auto_upgrade_button.add_theme_stylebox_override("pressed", auto_pressed)
 	if pause_auto_upgrade_button:
 		pause_auto_upgrade_button.pressed.connect(func(): _set_auto_upgrade(not auto_upgrade_enabled))
+		var pause_box := pause_auto_upgrade_button.get_parent()
+		if pause_box:
+			pause_trajectory_button = Button.new()
+			pause_trajectory_button.text = Icons.with("pencil", "Editar trajetória do Lápis")
+			pause_trajectory_button.custom_minimum_size = pause_auto_upgrade_button.custom_minimum_size
+			pause_trajectory_button.visible = false
+			pause_trajectory_button.pressed.connect(func():
+				if pause_panel:
+					pause_panel.hide()
+				_open_trajectory_editor()
+			)
+			pause_box.add_child(pause_trajectory_button)
+			pause_box.move_child(pause_trajectory_button, pause_auto_upgrade_button.get_index() + 1)
 	if pause_restart_button:
 		pause_restart_button.pressed.connect(_on_restart_pressed)
 	if pause_menu_button:
@@ -174,6 +189,16 @@ func _create_trajectory_ui() -> void:
 	trajectory_save_button.offset_bottom = -24.0
 	trajectory_save_button.pressed.connect(_save_trajectory)
 	trajectory_overlay.add_child(trajectory_save_button)
+	trajectory_clear_button = Button.new()
+	trajectory_clear_button.text = Icons.with("rotate-ccw", "Usar tiro reto")
+	trajectory_clear_button.custom_minimum_size = Vector2(200.0, 48.0)
+	trajectory_clear_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	trajectory_clear_button.offset_left = -460.0
+	trajectory_clear_button.offset_top = -72.0
+	trajectory_clear_button.offset_right = -260.0
+	trajectory_clear_button.offset_bottom = -24.0
+	trajectory_clear_button.pressed.connect(_clear_trajectory)
+	trajectory_overlay.add_child(trajectory_clear_button)
 
 ## Banner no topo da tela para avisos de chefe (útil para jogadores novos).
 func _create_boss_banner() -> void:
@@ -300,6 +325,9 @@ func _create_pause_stats() -> void:
 	vbox.add_child(pause_stats_label)
 
 func _refresh_pause_stats() -> void:
+	if pause_trajectory_button and is_instance_valid(player):
+		var wm_t := player.get_node_or_null("WeaponManager") as WeaponManager
+		pause_trajectory_button.visible = wm_t != null and wm_t.get_weapon_level("pencil") >= WeaponManager.EVOLVED_LEVEL
 	if pause_stats_label == null or not is_instance_valid(player):
 		return
 	var wm := player.get_node_or_null("WeaponManager") as WeaponManager
@@ -359,6 +387,8 @@ func _input(event: InputEvent) -> void:
 		return
 	if trajectory_save_button and trajectory_save_button.get_global_rect().has_point(trajectory_overlay.get_global_mouse_position()):
 		return
+	if trajectory_clear_button and trajectory_clear_button.get_global_rect().has_point(trajectory_overlay.get_global_mouse_position()):
+		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			trajectory_points.clear()
@@ -393,6 +423,17 @@ func _save_trajectory() -> void:
 	wm.pencil_trajectory.clear()
 	for point in trajectory_points:
 		wm.pencil_trajectory.append((point - center) * 2.0)
+	trajectory_mode = false
+	trajectory_overlay.hide()
+	queue_redraw()
+	get_tree().paused = false
+
+func _clear_trajectory() -> void:
+	if player:
+		var wm := player.get_node_or_null("WeaponManager") as WeaponManager
+		if wm:
+			wm.pencil_trajectory.clear()
+	trajectory_points.clear()
 	trajectory_mode = false
 	trajectory_overlay.hide()
 	queue_redraw()
