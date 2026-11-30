@@ -382,10 +382,8 @@ func _refresh_protractors() -> void:
 	protractor_hits = protractor_hits.filter(is_instance_valid)
 
 func _fire_ruler() -> void:
-	var viewport_size: Vector2 = get_viewport_rect().size
 	var camera: Camera2D = get_viewport().get_camera_2d()
 	var center: Vector2 = camera.get_screen_center_position() if camera else player.global_position
-	var world_size: Vector2 = viewport_size / (camera.zoom if camera else Vector2.ONE)
 	var lvl: int = get_weapon_level("ruler")
 	var ruler_scale: float = clampf(0.16 + 0.04 * float(lvl - 1), 0.16, 0.52)
 	if lvl >= EVOLVED_LEVEL:
@@ -415,21 +413,21 @@ func _fire_ruler() -> void:
 		var opposite := {"top": "bottom", "bottom": "top", "left": "right", "right": "left"}
 		sides_to_sweep.append(opposite[best_side])
 
+	const RULER_FIXED_SPAN := 1280.0
+	const RULER_FIXED_SWEEP := 1400.0
 	for s in sides_to_sweep:
 		var horizontal_travel := s == "left" or s == "right"
-		var span := world_size.y if horizontal_travel else world_size.x
-		var line_size := Vector2((span + 120.0) * ruler_scale, 38.0 * ruler_scale)
+		var line_size := Vector2(RULER_FIXED_SPAN * ruler_scale, 38.0 * ruler_scale)
 		var direction := Vector2.DOWN
 		match s:
 			"bottom": direction = Vector2.UP
 			"left": direction = Vector2.RIGHT
 			"right": direction = Vector2.LEFT
-		var sweep_distance := (world_size.x if horizontal_travel else world_size.y) + 60.0
 		var duration: float = 2.0 if lvl >= 7 else 2.5
 		var shape := RectangleShape2D.new()
 		shape.size = line_size
-		var hit := _make_hitbox(&"ruler", shape, BalanceConfig.ruler_damage_base + float(lvl) * BalanceConfig.ruler_damage_per_level, direction, sweep_distance / duration, duration, line_size)
-		hit.global_position = center - direction * sweep_distance * 0.5
+		var hit := _make_hitbox(&"ruler", shape, BalanceConfig.ruler_damage_base + float(lvl) * BalanceConfig.ruler_damage_per_level, direction, RULER_FIXED_SWEEP / duration, duration, line_size)
+		hit.global_position = center - direction * RULER_FIXED_SWEEP * 0.5
 		if horizontal_travel:
 			hit.rotation = PI * 0.5
 
