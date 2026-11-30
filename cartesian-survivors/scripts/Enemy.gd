@@ -123,13 +123,13 @@ func _apply_variant_look_and_stats() -> void:
 	if ui and ui.has_method("get_survival_time"):
 		time_mins = ui.get_survival_time() / 60.0
 	if not is_miniboss and not is_boss:
-		health *= 1.0 + time_mins * BalanceConfig.regular_health_growth_per_minute + pow(maxf(0.0, time_mins - 3.0), 1.45) * 0.45
+		health *= 1.0 + time_mins * BalanceConfig.regular_health_growth_per_minute + pow(maxf(0.0, time_mins - 3.0), 1.45) * 0.38
 		contact_damage *= 1.0 + time_mins * BalanceConfig.regular_damage_growth_per_minute
-		move_speed *= minf(1.85, 1.0 + time_mins * 0.04)
+		move_speed *= minf(1.72, 1.0 + time_mins * 0.034)
 	elif is_miniboss and not variant.begins_with("quarter_"):
-		health *= 1.0 + time_mins * 0.65
-		contact_damage *= 1.0 + time_mins * 0.30
-		move_speed *= minf(1.6, 1.0 + time_mins * 0.025)
+		health *= 1.0 + time_mins * 0.55
+		contact_damage *= 1.0 + time_mins * 0.25
+		move_speed *= minf(1.50, 1.0 + time_mins * 0.021)
 	max_health = health
 	var radius := float(data["radius"])
 	var collider := $CollisionShape2D.shape as CircleShape2D

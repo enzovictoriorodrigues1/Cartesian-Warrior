@@ -11,7 +11,8 @@ var protractor_hits: Array[Area2D] = []
 var compass_hit: Area2D
 var pencil_trajectory: PackedVector2Array = PackedVector2Array()
 const HITBOX_SCRIPT = preload("res://scripts/WeaponHitbox.gd")
-const EVOLVED_LEVEL: int = 10
+const EVOLVED_LEVEL: int = 15
+const MAX_PASSIVE_LEVEL: int = 15
 const PI_RADIUS_PER_LEVEL: float = 20.0
 const MIMIC_BOOST_DURATION: float = 20.0
 const MIMIC_POWER_MULTIPLIER: float = 1.5
@@ -90,7 +91,7 @@ func add_passive(id: String) -> void:
 	if not ["pi_constant", "euler_e", "pythagoras"].has(id):
 		return
 	var previous_level := get_passive_level(id)
-	active_passives[id] = mini(5, previous_level + 1)
+	active_passives[id] = mini(MAX_PASSIVE_LEVEL, previous_level + 1)
 	if get_passive_level(id) == previous_level:
 		return
 	if id == "pi_constant":
@@ -360,7 +361,7 @@ func _fire_protractor() -> void:
 			if delta_vec.length_squared() > 0.0001:
 				aim_dir = delta_vec.normalized()
 
-	var half_steps: int = roundi(lerpf(1.0, 5.0, float(clampi(level, 1, EVOLVED_LEVEL) - 1) / 9.0))
+	var half_steps: int = roundi(lerpf(1.0, 5.0, float(clampi(level, 1, EVOLVED_LEVEL) - 1) / float(EVOLVED_LEVEL - 1)))
 	var size_scale := 1.0 + _pi_radius_bonus() * 0.015
 	var proj_size := Vector2(30.0, 14.0) * size_scale
 	var shape := RectangleShape2D.new()
@@ -386,8 +387,8 @@ func _fire_ruler() -> void:
 	var center: Vector2 = camera.get_screen_center_position() if camera else player.global_position
 	var world_size: Vector2 = viewport_size / (camera.zoom if camera else Vector2.ONE)
 	var lvl: int = get_weapon_level("ruler")
-	var ruler_scale: float = clampf(0.18 + 0.05 * float(lvl - 1), 0.18, 0.65)
-	if lvl >= 10:
+	var ruler_scale: float = clampf(0.18 + 0.033 * float(lvl - 1), 0.18, 0.65)
+	if lvl >= EVOLVED_LEVEL:
 		ruler_scale = 0.65
 
 	# Select side of screen with more enemies (Top, Bottom, Left, Right)

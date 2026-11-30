@@ -708,7 +708,7 @@ func show_level_up_choices(title: String = "Evolução cartesiana! Escolha uma m
 					level_text = "Nv. %d → %d" % [current_w, mini(current_w + 1, WeaponManager.EVOLVED_LEVEL)]
 				elif opt_id != "nutrition":
 					var current_p: int = manager.get_passive_level(opt_id)
-					level_text = "Nv. %d → %d" % [current_p, mini(current_p + 1, 5)]
+					level_text = "Nv. %d → %d" % [current_p, mini(current_p + 1, WeaponManager.MAX_PASSIVE_LEVEL)]
 			if opt_id == "nutrition":
 				level_text = "HP +30"
 			if level_text != "":
@@ -753,7 +753,7 @@ func _upgrade_pool(manager: WeaponManager) -> Array:
 		pool = pool.filter(func(option):
 			if option.id in WEAPON_IDS:
 				return manager.get_weapon_level(option.id) < WeaponManager.EVOLVED_LEVEL
-			return manager.get_passive_level(option.id) < 5
+			return manager.get_passive_level(option.id) < WeaponManager.MAX_PASSIVE_LEVEL
 		)
 	return pool
 
@@ -841,8 +841,8 @@ func _upgrade_stat_text(opt_id: String, manager: WeaponManager) -> String:
 				parts.append("Recarga -0,4s")
 		"protractor":
 			parts.append("Dano +%d" % int(BalanceConfig.protractor_damage_per_level))
-			var prev_steps := roundi(lerpf(1.0, 5.0, float(maxi(0, next - 2)) / 9.0))
-			var next_steps := roundi(lerpf(1.0, 5.0, float(next - 1) / 9.0))
+			var prev_steps := roundi(lerpf(1.0, 5.0, float(maxi(0, next - 2)) / float(WeaponManager.EVOLVED_LEVEL - 1)))
+			var next_steps := roundi(lerpf(1.0, 5.0, float(next - 1) / float(WeaponManager.EVOLVED_LEVEL - 1)))
 			if next_steps > prev_steps:
 				parts.append("+%d projéteis (±18°)" % ((next_steps - prev_steps) * 2))
 			if next == 5:

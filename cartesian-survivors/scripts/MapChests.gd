@@ -4,7 +4,7 @@ const CLOSED_TEXTURE = preload("res://assets/Arts/bau-normal.png")
 const MIMIC_TEXTURE = preload("res://assets/Arts/bau-mimic.png")
 const STATION_TEXTURE = preload("res://assets/Arts/estacao-matematica.png")
 const OPEN_RANGE := 72.0
-const STATION_SPAWN_INTERVAL := 20.0
+const STATION_SPAWN_INTERVAL := 30.0
 const MAX_ACTIVE_STATIONS := 20
 const QUARTER_KINDS := ["coordinates", "system", "pythagoras", "progression"]
 
