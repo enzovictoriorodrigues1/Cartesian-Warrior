@@ -118,7 +118,7 @@ Gameplay tuning values live in [`scripts/BalanceConfig.gd`](scripts/BalanceConfi
 ## CDI Final Project — AP2 (UNICATÓLICA RN | Software Engineering | 2026.2)
 
 - **Problem & Goal:** Gamify Differential and Integral Calculus (Modules 1–4: Functions, Limits, Derivatives, Integrals) inside a 2D Cartesian-plane survival game with real-time curve/area plotting ([`scripts/FunctionGraph.gd`](scripts/FunctionGraph.gd)) and LaTeX equation rendering ([`scripts/MathLatexView.gd`](scripts/MathLatexView.gd)).
-- **Team:** Enzo Victório Rodrigues *(add additional group members if applicable)*.
+- **Team:** Enzo Victório Rodrigues, Victor Gabriel Medeiros Caetano e Gyordan Dantas Freire**.
 - **Implemented Math Modules** (in [`scripts/MimicChallenge.gd`](scripts/MimicChallenge.gd)):
   - **Module 1 — Functions (Q1):** Constant, affine, quadratic, absolute-value (modular), exponential, logarithmic, trigonometric, rational/sqrt domains, image, and function composition `f(g(x))`, displaying type, domain, image, and sample values/graph.
   - **Module 2 — Limits (Q2):** Finite-point limits (`(x²-a²)/(x-a)`, `(x³-a³)/(x-a)`, `(√(x+a)-√a)/x`, `sin(ax)/x`), limits at infinity, `0/0` indeterminations, and non-existence cases (`"não existe (infinito)"`).
