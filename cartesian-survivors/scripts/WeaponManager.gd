@@ -387,9 +387,9 @@ func _fire_ruler() -> void:
 	var center: Vector2 = camera.get_screen_center_position() if camera else player.global_position
 	var world_size: Vector2 = viewport_size / (camera.zoom if camera else Vector2.ONE)
 	var lvl: int = get_weapon_level("ruler")
-	var ruler_scale: float = clampf(0.18 + 0.05 * float(lvl - 1), 0.18, 0.65)
+	var ruler_scale: float = clampf(0.16 + 0.04 * float(lvl - 1), 0.16, 0.52)
 	if lvl >= EVOLVED_LEVEL:
-		ruler_scale = 0.65
+		ruler_scale = 0.52
 
 	# Select side of screen with more enemies (Top, Bottom, Left, Right)
 	var enemies = get_tree().get_nodes_in_group("enemies")
@@ -418,14 +418,14 @@ func _fire_ruler() -> void:
 	for s in sides_to_sweep:
 		var horizontal_travel := s == "left" or s == "right"
 		var span := world_size.y if horizontal_travel else world_size.x
-		var line_size := Vector2((span + 120.0) * ruler_scale, 24.0 * ruler_scale)
+		var line_size := Vector2((span + 120.0) * ruler_scale, 38.0 * ruler_scale)
 		var direction := Vector2.DOWN
 		match s:
 			"bottom": direction = Vector2.UP
 			"left": direction = Vector2.RIGHT
 			"right": direction = Vector2.LEFT
 		var sweep_distance := (world_size.x if horizontal_travel else world_size.y) + 60.0
-		var duration: float = 1.1 if lvl >= 7 else 1.4
+		var duration: float = 2.0 if lvl >= 7 else 2.5
 		var shape := RectangleShape2D.new()
 		shape.size = line_size
 		var hit := _make_hitbox(&"ruler", shape, BalanceConfig.ruler_damage_base + float(lvl) * BalanceConfig.ruler_damage_per_level, direction, sweep_distance / duration, duration, line_size)
