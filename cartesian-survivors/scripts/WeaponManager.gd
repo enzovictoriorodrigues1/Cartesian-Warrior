@@ -11,8 +11,8 @@ var protractor_hits: Array[Area2D] = []
 var compass_hit: Area2D
 var pencil_trajectory: PackedVector2Array = PackedVector2Array()
 const HITBOX_SCRIPT = preload("res://scripts/WeaponHitbox.gd")
-const EVOLVED_LEVEL: int = 15
-const MAX_PASSIVE_LEVEL: int = 15
+const EVOLVED_LEVEL: int = 10
+const MAX_PASSIVE_LEVEL: int = 5
 const PI_RADIUS_PER_LEVEL: float = 20.0
 const MIMIC_BOOST_DURATION: float = 20.0
 const MIMIC_POWER_MULTIPLIER: float = 1.5
@@ -387,7 +387,7 @@ func _fire_ruler() -> void:
 	var center: Vector2 = camera.get_screen_center_position() if camera else player.global_position
 	var world_size: Vector2 = viewport_size / (camera.zoom if camera else Vector2.ONE)
 	var lvl: int = get_weapon_level("ruler")
-	var ruler_scale: float = clampf(0.18 + 0.033 * float(lvl - 1), 0.18, 0.65)
+	var ruler_scale: float = clampf(0.18 + 0.05 * float(lvl - 1), 0.18, 0.65)
 	if lvl >= EVOLVED_LEVEL:
 		ruler_scale = 0.65
 
