@@ -44,6 +44,3 @@ Em vez de apenas mirar no inimigo mais próximo, o sistema ([`LinearAlgebraEngin
 godot --path cartesian-survivors
 ```
 Ou abra `cartesian-survivors/project.godot` no Godot 4.7+ e pressione **F5**. O **Modo Demonstração** no menu principal permite selecionar individualmente os exercícios de Q1 a Q4.
-
-## Acesso da Professora
-- Caso o repositório seja tornado privado, adicione a usuária **`KarlaHaryanna`** em **Settings → Collaborators → Add people**.
