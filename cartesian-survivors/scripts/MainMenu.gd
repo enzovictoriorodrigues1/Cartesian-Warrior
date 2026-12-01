@@ -81,8 +81,14 @@ func _show_home() -> void:
 	selection_view.hide()
 	menu_layer.show()
 	_clear_content_after_title()
+	screen_title.text = Icons.with("compass", "CARTESIAN SURVIVORS")
 	_add_subtitle("Sobreviva ao caos do plano cartesiano.\n%s" % Icons.with("book-open", "“Penso, logo existo.” — René Descartes"))
-	_add_menu_button(Icons.with("play", "Jogar"), _show_character_select, Color(0.12, 0.62, 0.45))
+	_add_menu_button(Icons.with("play", "Jogar"), func():
+		if has_node("/root/GameState"):
+			get_node("/root/GameState").demo_mode = false
+		_show_character_select()
+	, Color(0.12, 0.62, 0.45))
+	_add_menu_button(Icons.with("graduation-cap", "Modo Demonstração"), _show_demo_selector, Color(0.50, 0.30, 0.68))
 	_add_menu_button(Icons.with("brain", "Upgrades"), _show_upgrades, Color(0.19, 0.37, 0.67))
 	_add_menu_button(Icons.with("settings", "Opções"), _show_options, Color(0.34, 0.36, 0.48))
 	_add_menu_button(Icons.with("log-out", "Sair"), _exit_game, Color(0.62, 0.22, 0.25))
@@ -262,3 +268,164 @@ func _show_how_to_play_modal() -> void:
 	)
 	vbox.add_child(start_btn)
 	start_btn.grab_focus()
+
+func _show_demo_selector() -> void:
+	var overlay := ColorRect.new()
+	overlay.name = "DemoSelectorModal"
+	overlay.color = Color(0.05, 0.06, 0.10, 0.90)
+	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	overlay.z_index = 100
+	add_child(overlay)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	overlay.add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(1060, 560)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#1e2030")
+	style.border_color = Color("#b388ff")
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(12)
+	style.content_margin_left = 24
+	style.content_margin_right = 24
+	style.content_margin_top = 20
+	style.content_margin_bottom = 20
+	panel.add_theme_stylebox_override("panel", style)
+	center.add_child(panel)
+
+	var root_vbox := VBoxContainer.new()
+	root_vbox.add_theme_constant_override("separation", 14)
+	panel.add_child(root_vbox)
+
+	var heading := Label.new()
+	heading.text = Icons.with("graduation-cap", "MODO DEMONSTRAÇÃO — SELECIONE OS EXERCÍCIOS")
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 24)
+	heading.add_theme_color_override("font_color", Color("#d1b3ff"))
+	root_vbox.add_child(heading)
+
+	var sub := Label.new()
+	sub.text = "Resolva 1 de cada exercício marcado por quadrante para liberar o próximo setor e invocar o chefe. Vença ao concluir todas as integrais (jogo mais fácil)."
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sub.add_theme_font_size_override("font_size", 15)
+	sub.add_theme_color_override("font_color", Color("#c8d3e6"))
+	root_vbox.add_child(sub)
+
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 14)
+	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root_vbox.add_child(cols)
+
+	var modules := [
+		{
+			"q": 0, "title": "Q1 — Funções",
+			"items": [
+				[0, "Quadrática"], [1, "Domínio (1/x, √)"], [2, "Composição"],
+				[3, "Imagem (Mínimo)"], [4, "Constante / Afim"], [5, "Modular |x|"],
+				[6, "Exponencial"], [7, "Logarítmica"], [8, "Trigonométrica"],
+			]
+		},
+		{
+			"q": 1, "title": "Q2 — Limites",
+			"items": [
+				[0, "Ponto finito"], [1, "No infinito"], [2, "Forma 0/0"], [3, "Racional / Inexistência"],
+			]
+		},
+		{
+			"q": 2, "title": "Q3 — Derivadas",
+			"items": [
+				[0, "Potência"], [1, "Soma / Diferença"], [2, "Produto"],
+				[3, "Cadeia"], [4, "Constante"], [5, "Quociente"],
+			]
+		},
+		{
+			"q": 3, "title": "Q4 — Integrais",
+			"items": [
+				[0, "Potência"], [1, "Soma"], [2, "Definida (TFC)"], [3, "Área"],
+				[4, "Constante"], [5, "Exponencial"], [6, "Trigonométrica"], [7, "Substituição"],
+			]
+		},
+	]
+
+	var saved_cfg: Dictionary = {}
+	if has_node("/root/GameState"):
+		saved_cfg = get_node("/root/GameState").demo_selected_config
+	var checkboxes: Dictionary = {}
+	for mod in modules:
+		var box := VBoxContainer.new()
+		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		box.add_theme_constant_override("separation", 6)
+		cols.add_child(box)
+
+		var mod_lbl := Label.new()
+		mod_lbl.text = mod["title"]
+		mod_lbl.add_theme_font_size_override("font_size", 17)
+		mod_lbl.add_theme_color_override("font_color", Color("#ffcb59"))
+		box.add_child(mod_lbl)
+
+		var q_idx: int = int(mod["q"])
+		var has_saved := saved_cfg.has(q_idx)
+		var saved_list: Array = saved_cfg.get(q_idx, [])
+		checkboxes[q_idx] = []
+		for item in mod["items"]:
+			var cb := CheckBox.new()
+			cb.text = item[1]
+			var pid := int(item[0])
+			cb.button_pressed = saved_list.has(pid) if has_saved else true
+			cb.add_theme_font_size_override("font_size", 14)
+			cb.set_meta("problem_id", pid)
+			box.add_child(cb)
+			checkboxes[q_idx].append(cb)
+
+	var btn_row := HBoxContainer.new()
+	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	btn_row.add_theme_constant_override("separation", 20)
+	root_vbox.add_child(btn_row)
+
+	var collect_selected := func() -> Dictionary:
+		var selected := {}
+		for q_idx in checkboxes:
+			var arr: Array[int] = []
+			for cb in checkboxes[q_idx]:
+				if cb.button_pressed:
+					arr.append(int(cb.get_meta("problem_id")))
+			selected[q_idx] = arr
+		return selected
+
+	var cancel_btn := Button.new()
+	cancel_btn.text = Icons.with("arrow-left", "Voltar")
+	cancel_btn.custom_minimum_size = Vector2(180, 44)
+	cancel_btn.pressed.connect(func():
+		if has_node("/root/GameState"):
+			get_node("/root/GameState").demo_selected_config = collect_selected.call().duplicate(true)
+		overlay.queue_free()
+	)
+	btn_row.add_child(cancel_btn)
+
+	var go_btn := Button.new()
+	go_btn.text = Icons.with("play", "Iniciar Demonstração")
+	go_btn.custom_minimum_size = Vector2(260, 44)
+	go_btn.pressed.connect(func():
+		var selected: Dictionary = collect_selected.call()
+		if has_node("/root/GameState"):
+			get_node("/root/GameState").demo_selected_config = selected.duplicate(true)
+		var any_selected := false
+		for q_idx in selected:
+			if not (selected[q_idx] as Array).is_empty():
+				any_selected = true
+				break
+		if not any_selected:
+			selected[0] = [0]
+		if has_node("/root/GameState"):
+			var gs := get_node("/root/GameState")
+			gs.demo_mode = true
+			gs.how_to_play_shown = true
+			gs.reset_demo_queues(selected)
+		overlay.queue_free()
+		_start_run()
+	)
+	btn_row.add_child(go_btn)

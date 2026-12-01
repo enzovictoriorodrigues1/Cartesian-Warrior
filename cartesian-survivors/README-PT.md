@@ -228,3 +228,43 @@ Implementado em `_generate_integral_problem()` ([scripts/MimicChallenge.gd](scri
 |---|---|---|---|---|
 | **Antigravity (Gemini)** | Expandir módulos matemáticos para atender à rubrica de CDI (AP2) | *"compare the most updated main with the other remote branch quarter-progression; is this project congruent with the project requirements? implement this and update readme"* | Adicionados tipos de função (constante, afim, modular, exponencial, logarítmica, trigonométrica), regras de derivação (constante, quociente) e regras de integração (constante, exponencial, trigonométrica, substituição) em `MimicChallenge.gd` e `FunctionGraph.gd`, além da atualização de `test_runner.gd`. | Conferência algébrica manual dos geradores e das fórmulas de saída; validação dos casos de teste em `tests/test_runner.gd` e revisão das justificativas matemáticas no README. |
 | **Antigravity (Gemini)** | Organizar repositório e documentação | *"pull the main from cartesian survivors and place it on a local branch ending; add everything from the quarter-progression"* | Merge da branch `origin/work/quarter-progression` na branch `ending` preservando Skill Tree, LaTeX, gráficos e testes. | Revisão do histórico de commits e verificação dos arquivos alterados via `git diff`. |
+
+### 4. Banco de Questões Matemáticas (Estações, Baús e Modo Demonstração)
+
+#### Q1 — Funções
+1. **Quadrática (`f(x) = ax² + bx + c`):** calcular `f(x)` em um ponto dado. *(Resposta: inteiro)*
+2. **Domínio:** `1/(x − a)` *(Resposta: `R \ {a}` ou `x!=a`)*, `√(x − a)` *(Resposta: `x >= a` ou `[a, +inf)`)*, `1/√(x − a)` *(Resposta: `x > a` ou `(a, +inf)`)*.
+3. **Composição (`f(g(x))`):** calcular `f(g(x))` para `f ∈ {2x+1, x²-3, 3x}` e `g ∈ {x+2, x-1, 2x}`. *(Resposta: inteiro)*
+4. **Imagem (Mínimo):** valor mínimo inteiro de `f(x) = ax² + bx + c` (`a > 0`). *(Resposta: inteiro)*
+5. **Constante / Afim:** `f(x) = c` ou `f(x) = ax + b` avaliada em `x`. *(Resposta: inteiro)*
+6. **Modular:** `f(x) = |x − h| + k` avaliada em `x`. *(Resposta: inteiro)*
+7. **Exponencial:** `f(x) = b^x` (`b ∈ {2, 3}`, `x ∈ {0..3}`). *(Resposta: inteiro)*
+8. **Logarítmica:** `f(x) = log₂(x − h)` para potências exatas de 2. *(Resposta: inteiro)*
+9. **Trigonométrica:** `f(x) = a·sin(x)` ou `a·cos(x)` em `0`, `π/2` ou `π`. *(Resposta: inteiro)*
+
+#### Q2 — Limites
+1. **Ponto finito:** `lim_{x→a} (x²−a²)/(x−a)`, `lim_{x→a} (x³−a³)/(x−a)`, `lim_{x→0} (√(x+a)−√a)/x` *(fração `1/k`)* e `lim_{x→0} sin(ax)/x`.
+2. **No infinito:** `lim_{x→∞} P(x)/Q(x)` *(aceita `0`, `∞`/`inf`, ou fração/inteiro)*.
+3. **Forma `0/0`:** `lim_{x→a} (x² + bx − a(a+b))/(x − a) = 2a + b`.
+4. **Função racional / Inexistência:** `lim_{x→a} (x² + bx + c)/(x − a)` → `2a + b` se `a` for raiz do numerador, ou `não existe` (`∞`, `nao existe`, `inexistente`, `∅`).
+
+#### Q3 — Derivadas
+1. **Potência:** `f(x) = c·x^n → f'(x₀)`.
+2. **Soma / Diferença:** `f(x) = ax² + bx + c·x^n → f'(x₀)`.
+3. **Produto:** `f(x) = (ax)(x² + b) → f'(x₀)`.
+4. **Cadeia:** `f(x) = (mx + k)^n → f'(x₀)`.
+5. **Constante:** `f(x) = c → f'(x₀) = 0`.
+6. **Quociente:** `f(x) = (ax + b)/(x + d) → f'(x₀)` (com `x₀ = -d ± 1`, resultado inteiro exato).
+
+#### Q4 — Integrais
+1. **Potência (indefinida):** `∫ c·x^n dx` *(formato: `c/(n+1) x^(n+1)` ou `1/5 x^5`, com `+C` opcional)*.
+2. **Soma (indefinida):** `∫ (ax² + bx + c) dx` com coeficientes múltiplos de `3` e `2` para resposta inteira limpa (ex.: `x^3 + 2x^2 + 3x`, com `+C` opcional).
+3. **Definida (TFC):** `∫_a^b (ax² + bx + c) dx` *(inteiro ou fração)*.
+4. **Área sob a curva:** `∫_0^b ax dx`.
+5. **Constante (definida):** `∫_a^b c dx`.
+6. **Exponencial (definida):** `∫_0^{ln(k)} e^x dx = k − 1`.
+7. **Trigonométrica (definida):** `∫_0^{π/2} a·cos(x) dx = a` ou `∫_0^{π/2} a·sin(x) dx = a`.
+8. **Substituição (definida, `u = x + k`):** `∫_0^1 n(x + k)^{n−1} dx = (1 + k)^n − k^n`.
+
+#### Baús Mímicos
+- Equações quadráticas fatoráveis (`ax² + bx + c = 0`) com raízes inteiras.

@@ -125,3 +125,4 @@ Gameplay tuning values live in [`scripts/BalanceConfig.gd`](scripts/BalanceConfi
   - **Module 3 — Derivatives (Q3):** 6 rules — Constant, Power, Sum/Difference, Product, Quotient, and Chain.
   - **Module 4 — Integrals (Q4):** 6 rules — Constant, Power, Sum/Difference, Exponential, Trigonometric, and Substitution (`u = x + k`), covering both indefinite and definite integrals (FTC + shaded area).
 - **AI Prompt Log & Human Validation:** See the detailed Portuguese table in [`README-PT.md`](README-PT.md#3-registro-de-prompts-de-ia-e-validação-humana) documenting the AI prompts used, adjustments made, and manual algebraic/test verification.
+- **Math Question Bank:** See [`README-PT.md`](README-PT.md#4-banco-de-questões-matemáticas-estações-baús-e-modo-demonstração) for the full list of all generated question types and accepted answer formats across Q1–Q4, Mimic Chests, and **Modo Demonstração**.

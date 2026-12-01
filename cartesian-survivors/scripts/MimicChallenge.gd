@@ -21,6 +21,8 @@ var icon: TextureRect
 var station_reward: Callable
 var graph: FunctionGraph
 var _paused_before_open := false
+var _demo_quarter: int = -1
+var _demo_problem_id: int = -1
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -264,21 +266,30 @@ func _generate_station_problem(kind: String) -> void:
 	# Get current quarter's math type
 	var qm := get_node_or_null("/root/QuarterManager")
 	var math_type: String = "coordinates"
+	var station_pos := target.global_position if is_instance_valid(target) else Vector2.ZERO
+	var q_idx := 0
 	if qm:
-		# Use station position to determine quarter, then get math type
-		var station_pos := target.global_position if is_instance_valid(target) else Vector2.ZERO
+		q_idx = qm.get_quarter_index_at(station_pos)
 		math_type = qm.get_current_math_type(station_pos)
+
+	var forced_idx := -1
+	_demo_quarter = -1
+	_demo_problem_id = -1
+	if has_node("/root/GameState") and get_node("/root/GameState").demo_mode:
+		_demo_quarter = q_idx
+		forced_idx = get_node("/root/GameState").pop_demo_problem(q_idx)
+		_demo_problem_id = forced_idx
 
 	# Map math type to challenge
 	match math_type:
 		"Funções (f(x), domínio, imagem, composição)":
-			_generate_function_problem()
+			_generate_function_problem(forced_idx)
 		"Limites (lim x→a, ∞, indeterminações)":
-			_generate_limit_problem()
+			_generate_limit_problem(forced_idx)
 		"Derivadas (definição, regras, aplicações)":
-			_generate_derivative_problem()
+			_generate_derivative_problem(forced_idx)
 		"Integrais (indefinida, definida, TFC)":
-			_generate_integral_problem()
+			_generate_integral_problem(forced_idx)
 		_:  # Fallback to original types
 			_generate_legacy_problem(kind)
 
@@ -412,8 +423,8 @@ func _expand_power(m: int, k: int, n: int) -> Dictionary:
 		terms[j] = terms.get(j, 0.0) + coef
 	return terms
 
-func _generate_function_problem() -> void:
-	var problem_type := randi_range(0, 8)
+func _generate_function_problem(forced_type: int = -1) -> void:
+	var problem_type := forced_type if forced_type >= 0 and forced_type <= 8 else randi_range(0, 8)
 	match problem_type:
 		0:  # f(x) evaluation (Quadrática)
 			title.text = "Funções — Quadrática"
@@ -549,8 +560,8 @@ func _generate_function_problem() -> void:
 			var af := float(amp)
 			graph.set_callable(func(x: float) -> float: return af * (cos(x) if use_cos else sin(x)), x_val)
 
-func _generate_limit_problem() -> void:
-	var problem_type := randi_range(0, 3)
+func _generate_limit_problem(forced_type: int = -1) -> void:
+	var problem_type := forced_type if forced_type >= 0 and forced_type <= 3 else randi_range(0, 3)
 	match problem_type:
 		0:  # Limit at point
 			title.text = "Limites — Ponto finito"
@@ -648,8 +659,8 @@ func _generate_limit_problem() -> void:
 				solutions = ["não existe (infinito)"]
 			graph.set_limit([1.0, float(b), float(c)], [1.0, float(-a)], float(a))
 
-func _generate_derivative_problem() -> void:
-	var problem_type := randi_range(0, 5)
+func _generate_derivative_problem(forced_type: int = -1) -> void:
+	var problem_type := forced_type if forced_type >= 0 and forced_type <= 5 else randi_range(0, 5)
 	match problem_type:
 		0:  # Power rule
 			title.text = "Derivadas — Regra da potência"
@@ -738,8 +749,8 @@ func _generate_derivative_problem() -> void:
 				return (af * df - bf) / (den * den),
 				float(x_val), [-df])
 
-func _generate_integral_problem() -> void:
-	var problem_type := randi_range(0, 7)
+func _generate_integral_problem(forced_type: int = -1) -> void:
+	var problem_type := forced_type if forced_type >= 0 and forced_type <= 7 else randi_range(0, 7)
 	match problem_type:
 		0:  # Power rule integral
 			title.text = "Integrais — Regra da potência"
@@ -751,10 +762,10 @@ func _generate_integral_problem() -> void:
 			graph.set_integral(_poly_coeffs({n: float(coeff)}), 0.0, 2.0, false)
 		1:  # Sum rule integral
 			title.text = "Integrais — Soma"
-			instructions.text = "Calcule a integral."
-			var a := randi_range(1, 3)
-			var b := randi_range(-3, 3)
-			var c := randi_range(1, 3)
+			instructions.text = "Calcule a integral indefinida (omitir +C)."
+			var a := 3 * randi_range(1, 2)
+			var b := 2 * randi_range(-2, 2)
+			var c := randi_range(1, 4)
 			_set_equation("\\int (%s) \\, dx" % _poly_latex({2: float(a), 1: float(b), 0: float(c)}))
 			var parts: Array[String] = []
 			parts.append(_integral_term(a, 2))
@@ -926,6 +937,8 @@ func _answers_match(user_text: String, solution) -> bool:
 	var sol_clean := _normalize(str(solution))
 	if user_clean == sol_clean:
 		return true
+	if (user_clean.ends_with("+c") or user_clean.ends_with("-c")) and user_clean.substr(0, user_clean.length() - 2) == sol_clean:
+		return true
 	# Respostas fracionárias aceitam a forma decimal e vice-versa.
 	var user_num := _parse_numeric(user_clean)
 	var sol_num := _parse_numeric(sol_clean)
@@ -1075,8 +1088,7 @@ func _continue() -> void:
 	if not visible:
 		return
 	var reward := station_reward
-	var consume_target := was_correct or not reward.is_valid()
-	if is_instance_valid(target) and consume_target:
+	if is_instance_valid(target):
 		target.queue_free()
 	target = null
 	manager = null
@@ -1086,3 +1098,29 @@ func _continue() -> void:
 	get_tree().paused = _paused_before_open
 	if was_correct and reward.is_valid():
 		reward.call()
+	if not was_correct and _demo_quarter >= 0 and _demo_problem_id >= 0 and has_node("/root/GameState"):
+		var gs_re := get_node("/root/GameState")
+		if gs_re.demo_mode:
+			gs_re.requeue_demo_problem(_demo_quarter, _demo_problem_id)
+	if was_correct and _demo_quarter >= 0 and has_node("/root/GameState"):
+		var gs := get_node("/root/GameState")
+		if gs.demo_mode and not gs.has_demo_problems(_demo_quarter):
+			var ui := get_tree().get_first_node_in_group("ui")
+			var next_q: int = int(gs.get_next_demo_quarter(_demo_quarter))
+			if next_q < 0:
+				if ui and ui.has_method("show_victory"):
+					ui.show_victory()
+			else:
+				while QuarterManager.unlocked_quarters <= next_q:
+					QuarterManager.unlock_next_quarter()
+				if not gs.demo_boss_spawned[_demo_quarter]:
+					gs.demo_boss_spawned[_demo_quarter] = true
+					var spawner := get_tree().get_first_node_in_group("enemy_spawner")
+					if spawner and spawner.has_method("spawn_demo_sector_boss"):
+						spawner.spawn_demo_sector_boss(_demo_quarter)
+				if ui and ui.has_method("show_boss_banner"):
+					ui.show_boss_banner("shield-check", "Q%d COMPLETO!" % (_demo_quarter + 1),
+						"Chefe do setor apareceu e Q%d foi liberado!" % (next_q + 1),
+						Color("#6bc56a"))
+	_demo_quarter = -1
+	_demo_problem_id = -1

@@ -130,6 +130,10 @@ func _apply_variant_look_and_stats() -> void:
 		health *= 1.0 + time_mins * 0.55
 		contact_damage *= 1.0 + time_mins * 0.25
 		move_speed *= minf(1.50, 1.0 + time_mins * 0.021)
+	if has_node("/root/GameState") and get_node("/root/GameState").demo_mode:
+		health *= 0.45
+		contact_damage *= 0.45
+		move_speed *= 0.80
 	max_health = health
 	var radius := float(data["radius"])
 	var collider := $CollisionShape2D.shape as CircleShape2D

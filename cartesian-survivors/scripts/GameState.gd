@@ -3,6 +3,48 @@ extends Node
 var selected_character: String = "p1"
 var quarter_tutorial_shown: bool = false
 var how_to_play_shown: bool = false
+var demo_mode: bool = false
+var demo_selected_config: Dictionary = {}
+var demo_queues: Dictionary = {}
+var demo_boss_spawned: Array[bool] = [false, false, false, false]
+
+func reset_demo_queues(selected: Dictionary) -> void:
+	demo_queues.clear()
+	for q in range(4):
+		var arr: Array[int] = []
+		for item in selected.get(q, []):
+			arr.append(int(item))
+		demo_queues[q] = arr
+	demo_boss_spawned = [false, false, false, false]
+
+func has_demo_problems(quarter_idx: int) -> bool:
+	var arr: Array = demo_queues.get(quarter_idx, [])
+	return not arr.is_empty()
+
+func pop_demo_problem(quarter_idx: int) -> int:
+	var arr: Array = demo_queues.get(quarter_idx, [])
+	if arr.is_empty():
+		return -1
+	return int(arr.pop_front())
+
+func requeue_demo_problem(quarter_idx: int, problem_id: int) -> void:
+	if problem_id < 0:
+		return
+	var arr: Array = demo_queues.get(quarter_idx, [])
+	arr.append(problem_id)
+	demo_queues[quarter_idx] = arr
+
+func get_first_demo_quarter() -> int:
+	for q in range(4):
+		if has_demo_problems(q):
+			return q
+	return 0
+
+func get_next_demo_quarter(after_q: int) -> int:
+	for q in range(after_q + 1, 4):
+		if has_demo_problems(q):
+			return q
+	return -1
 
 # MetaShop instance for persistent access
 var meta_shop: MetaShop

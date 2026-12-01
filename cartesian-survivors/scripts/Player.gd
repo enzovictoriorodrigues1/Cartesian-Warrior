@@ -36,6 +36,13 @@ func _ready() -> void:
 	add_to_group("player")
 	_apply_selected_character()
 	_apply_meta_upgrades()
+	if has_node("/root/GameState") and bool(get_node("/root/GameState").demo_mode):
+		var start_q: int = int(get_node("/root/GameState").get_first_demo_quarter())
+		if is_instance_valid(QuarterManager):
+			QuarterManager.unlocked_quarters = maxi(QuarterManager.unlocked_quarters, start_q + 1)
+		var sx := 1.0 if (start_q == 0 or start_q == 3) else -1.0
+		var sy := -1.0 if (start_q == 0 or start_q == 1) else 1.0
+		position = Vector2(sx * 360.0, sy * 360.0)
 
 	current_hp = max_hp
 	hp_changed.emit(current_hp, max_hp)

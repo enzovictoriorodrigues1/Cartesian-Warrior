@@ -29,6 +29,7 @@ var active_quarter_boss: Node = null
 var active_boss: Node = null
 
 func _ready() -> void:
+	add_to_group("enemy_spawner")
 	quarter_boss_spawned.resize(quarter_boss_schedule.size())
 	quarter_boss_spawned.fill(false)
 	next_miniboss_time = _roll_miniboss_interval()
@@ -47,27 +48,31 @@ func _process(delta: float) -> void:
 	elapsed_time += delta
 	spawn_timer += delta
 
-	# Check quarter boss schedule (stat checks at 3, 6, 9, 12 min)
-	for i in range(quarter_boss_schedule.size()):
-		if not quarter_boss_spawned[i] and elapsed_time >= quarter_boss_schedule[i] and not is_instance_valid(active_quarter_boss):
-			active_quarter_boss = _spawn_quarter_boss(i)
-			quarter_boss_spawned[i] = true
+	var is_demo: bool = has_node("/root/GameState") and bool(get_node("/root/GameState").demo_mode)
+	if not is_demo:
+		# Check quarter boss schedule (stat checks at 4, 8, 12 min)
+		for i in range(quarter_boss_schedule.size()):
+			if not quarter_boss_spawned[i] and elapsed_time >= quarter_boss_schedule[i] and not is_instance_valid(active_quarter_boss):
+				active_quarter_boss = _spawn_quarter_boss(i)
+				quarter_boss_spawned[i] = true
 
-	# Regular minibosses every 30-45 seconds (in addition to quarter bosses)
-	if elapsed_time >= next_miniboss_time and not is_instance_valid(active_miniboss):
-		active_miniboss = _spawn_miniboss()
-		# Agenda a partir de agora: evita "estoque" de minibosses atrasados.
-		next_miniboss_time = elapsed_time + _roll_miniboss_interval()
+		# Regular minibosses every 30-45 seconds (in addition to quarter bosses)
+		if elapsed_time >= next_miniboss_time and not is_instance_valid(active_miniboss):
+			active_miniboss = _spawn_miniboss()
+			# Agenda a partir de agora: evita "estoque" de minibosses atrasados.
+			next_miniboss_time = elapsed_time + _roll_miniboss_interval()
 
-	# Check final boss schedule (15 min = end of game)
-	if not boss_spawned and elapsed_time >= boss_time and not is_instance_valid(active_boss):
-		active_boss = _spawn_boss()
-		boss_spawned = true
+		# Check final boss schedule (15 min = end of game)
+		if not boss_spawned and elapsed_time >= boss_time and not is_instance_valid(active_boss):
+			active_boss = _spawn_boss()
+			boss_spawned = true
 
 	var interval := maxf(BalanceConfig.spawn_interval_min, BalanceConfig.spawn_interval_start - (elapsed_time / 60.0 * BalanceConfig.spawn_interval_reduction_per_minute))
 	var shop := MetaShop.shared()
 	if shop:
 		interval *= shop.get_spawn_rate_multiplier()
+	if is_demo:
+		interval *= 2.2
 	interval = maxf(0.15, interval)
 	if spawn_timer >= interval:
 		spawn_timer = 0.0
@@ -124,6 +129,9 @@ func _spawn_boss() -> Node:
 	if ui and ui.has_method("notify_final_boss_spawned"):
 		ui.notify_final_boss_spawned()
 	return enemy
+
+func spawn_demo_sector_boss(quarter_index: int) -> void:
+	_spawn_quarter_boss(quarter_index)
 
 func _spawn_quarter_boss(quarter_index: int) -> Node:
 	var variant := "quarter_%d" % (quarter_index + 1)

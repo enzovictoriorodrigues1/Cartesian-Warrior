@@ -22,7 +22,7 @@ var boss_xp_gems: int = 9
 # Jogador e projétil
 var player_move_speed_multiplier: float = 1.0
 var player_hp_regen: float = 0.5
-var world_half_size: Vector2 = Vector2(3500.0, 2500.0)
+var world_half_size: Vector2 = Vector2(5000.0, 3600.0)
 var projectile_speed: float = 560.0
 var projectile_quantity_bonus: int = 0
 var projectile_hits_base: int = 1

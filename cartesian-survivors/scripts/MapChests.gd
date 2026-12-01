@@ -89,15 +89,30 @@ func _place_interaction(texture: Texture2D, point: Vector2, group: StringName) -
 
 func _process(delta: float) -> void:
 	if not get_tree().paused:
-		_station_spawn_timer += delta
-		if _station_spawn_timer >= STATION_SPAWN_INTERVAL:
-			_station_spawn_timer = 0.0
-			_spawn_station_in_player_quarter()
+		var is_demo: bool = has_node("/root/GameState") and bool(get_node("/root/GameState").demo_mode)
+		if is_demo and is_instance_valid(player):
+			var q_idx := QuarterManager.get_quarter_index_at(player.global_position)
+			if get_node("/root/GameState").has_demo_problems(q_idx) and not _has_station_in_quarter(q_idx):
+				_station_spawn_timer += delta
+				if _station_spawn_timer >= 1.0:
+					_station_spawn_timer = 0.0
+					_spawn_station_in_player_quarter()
+		else:
+			_station_spawn_timer += delta
+			if _station_spawn_timer >= STATION_SPAWN_INTERVAL:
+				_station_spawn_timer = 0.0
+				_spawn_station_in_player_quarter()
 	var target := _find_nearest()
 	prompt.visible = is_instance_valid(target)
 	if target:
 		prompt.text = "E  Resolver desafio" if target.is_in_group("math_stations") else "E  Abrir baú"
 		prompt.global_position = target.global_position - Vector2(115, 58)
+
+func _has_station_in_quarter(quarter_idx: int) -> bool:
+	for node in get_tree().get_nodes_in_group("math_stations"):
+		if node is Node2D and QuarterManager.get_quarter_index_at((node as Node2D).global_position) == quarter_idx:
+			return true
+	return false
 
 func _spawn_station_in_player_quarter() -> void:
 	if not is_instance_valid(player):
