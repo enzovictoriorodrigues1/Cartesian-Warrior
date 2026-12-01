@@ -20,6 +20,7 @@ Icons="*res://scripts/Lucide.gd"
 GameState="*res://scripts/GameState.gd"
 QuarterManager="*res://scripts/QuarterManager.gd"
 BalanceConfig="*res://scripts/BalanceConfig.gd"
+LinearAlgebraEngine="*res://scripts/LinearAlgebraEngine.gd"
 
 [display]
 

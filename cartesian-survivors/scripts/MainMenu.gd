@@ -249,8 +249,9 @@ func _show_how_to_play_modal() -> void:
 	body.text = (
 		"• Movimento: WASD ou Setas (os ataques são automáticos).\n" +
 		"• Interagir: Pressione E perto de estações matemáticas ou baús.\n" +
-		"• Quadrantes: Você começa no Q1 (Funções). Derrote os chefes de setor em 4 min, 8 min e 12 min para liberar Q2 (Limites), Q3 (Derivadas) e Q4 (Integrais).\n" +
-		"• Desafios & Recompensas: Os inimigos ficam muito mais fortes com o tempo — resolva exercícios para ganhar Conhecimento, XP extra, cura e bônus de poder.\n" +
+		"• Quadrantes (ALGA): Você começa no Q1 (Vetores). Derrote os chefes de setor em 4 min, 8 min e 12 min para liberar Q2 (Matrizes), Q3 (Transformações Lineares) e Q4 (Autovalores).\n" +
+		"• Motor PCA: A Régua usa a matriz de covariância e o autovetor dominante das ondas para mirar.\n" +
+		"• Desafios & Recompensas: Os inimigos ficam mais fortes com o tempo — resolva exercícios para ganhar Conhecimento, XP extra, cura e bônus de poder.\n" +
 		"• Outros: Esc pausa a partida | Roda do mouse dá zoom | F11 tela cheia."
 	)
 	vbox.add_child(body)
@@ -308,7 +309,7 @@ func _show_demo_selector() -> void:
 	root_vbox.add_child(heading)
 
 	var sub := Label.new()
-	sub.text = "Resolva 1 de cada exercício marcado por quadrante para liberar o próximo setor e invocar o chefe. Vença ao concluir todas as integrais (jogo mais fácil)."
+	sub.text = "Resolva 1 de cada exercício marcado por quadrante (Vetores, Matrizes, Transformações e Autovalores) para liberar o próximo setor e invocar o chefe. Vença ao concluir os módulos selecionados (jogo mais fácil)."
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sub.add_theme_font_size_override("font_size", 15)
@@ -322,31 +323,27 @@ func _show_demo_selector() -> void:
 
 	var modules := [
 		{
-			"q": 0, "title": "Q1 — Funções",
+			"q": 0, "title": "Q1 — Vetores",
 			"items": [
-				[0, "Quadrática"], [1, "Domínio (1/x, √)"], [2, "Composição"],
-				[3, "Imagem (Mínimo)"], [4, "Constante / Afim"], [5, "Modular |x|"],
-				[6, "Exponencial"], [7, "Logarítmica"], [8, "Trigonométrica"],
+				[0, "Produto Escalar"], [1, "Norma ||v||"], [2, "Ortogonalidade"], [3, "Projeção Ortogonal"],
 			]
 		},
 		{
-			"q": 1, "title": "Q2 — Limites",
+			"q": 1, "title": "Q2 — Matrizes",
 			"items": [
-				[0, "Ponto finito"], [1, "No infinito"], [2, "Forma 0/0"], [3, "Racional / Inexistência"],
+				[0, "Determinante 2×2"], [1, "Traço tr(A)"], [2, "Sistema Ax = b"], [3, "Produto A·v"],
 			]
 		},
 		{
-			"q": 2, "title": "Q3 — Derivadas",
+			"q": 2, "title": "Q3 — Transformações",
 			"items": [
-				[0, "Potência"], [1, "Soma / Diferença"], [2, "Produto"],
-				[3, "Cadeia"], [4, "Constante"], [5, "Quociente"],
+				[0, "Rotação 90°"], [1, "Reflexão"], [2, "Escala e Área"], [3, "Cisalhamento"],
 			]
 		},
 		{
-			"q": 3, "title": "Q4 — Integrais",
+			"q": 3, "title": "Q4 — Autovalores",
 			"items": [
-				[0, "Potência"], [1, "Soma"], [2, "Definida (TFC)"], [3, "Área"],
-				[4, "Constante"], [5, "Exponencial"], [6, "Trigonométrica"], [7, "Substituição"],
+				[0, "Matriz Diagonal"], [1, "Matriz Triangular"], [2, "Traço (λ₁ + λ₂)"], [3, "Equação Av = λv"],
 			]
 		},
 	]

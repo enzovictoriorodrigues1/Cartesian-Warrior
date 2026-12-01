@@ -391,22 +391,18 @@ func _fire_ruler() -> void:
 
 	# Select side of screen with more enemies (Top, Bottom, Left, Right)
 	var enemies = get_tree().get_nodes_in_group("enemies")
-	var counts = {"top": 0, "bottom": 0, "left": 0, "right": 0}
+	var enemy_points: Array[Vector2] = []
 	for e in enemies:
 		if e is Node2D:
-			var rel = e.global_position - center
-			if abs(rel.x) > abs(rel.y):
-				if rel.x > 0: counts["right"] += 1
-				else: counts["left"] += 1
-			else:
-				if rel.y > 0: counts["bottom"] += 1
-				else: counts["top"] += 1
+			enemy_points.append((e as Node2D).global_position)
+	var pca := LinearAlgebraEngine.compute_enemy_pca(enemy_points, center)
+	var target: Vector2 = pca["mean"]
+	var v1: Vector2 = pca["v1"]
 	var best_side: String = "top"
-	var max_c = -1
-	for side in counts:
-		if counts[side] > max_c:
-			max_c = counts[side]
-			best_side = side
+	if absf(v1.x) > absf(v1.y):
+		best_side = "right" if (target.x - center.x) >= 0.0 else "left"
+	else:
+		best_side = "bottom" if (target.y - center.y) >= 0.0 else "top"
 
 	var sides_to_sweep: Array[String] = [best_side]
 	if lvl >= 9:

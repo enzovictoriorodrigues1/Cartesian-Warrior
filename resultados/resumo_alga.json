@@ -1,0 +1,154 @@
+{
+  "Q1": {
+    "n": 6,
+    "centroide": [
+      461.2,
+      -207.8833
+    ],
+    "covariancia": [
+      [
+        3169.532,
+        -2233.332
+      ],
+      [
+        -2233.332,
+        1581.0817
+      ]
+    ],
+    "traco": 4750.6137,
+    "determinante": 23517.1149,
+    "lambda1": 4745.6582,
+    "lambda2": 4.9555,
+    "variancia_explicada_v1_pct": 99.9,
+    "autovetor_v1": [
+      0.817,
+      -0.5766
+    ],
+    "autovetor_v2": [
+      0.5766,
+      0.817
+    ],
+    "projecao_centroide_em_v1": [
+      405.7996,
+      -286.3844
+    ],
+    "coordenadas_na_base_eigen": [
+      496.6783,
+      96.0813
+    ]
+  },
+  "Q2": {
+    "n": 6,
+    "centroide": [
+      -489.5833,
+      -232.0
+    ],
+    "covariancia": [
+      [
+        2825.1097,
+        2164.298
+      ],
+      [
+        2164.298,
+        1672.62
+      ]
+    ],
+    "traco": 4497.7297,
+    "determinante": 41149.0979,
+    "lambda1": 4488.5621,
+    "lambda2": 9.1675,
+    "variancia_explicada_v1_pct": 99.8,
+    "autovetor_v1": [
+      0.7929,
+      0.6094
+    ],
+    "autovetor_v2": [
+      -0.6094,
+      0.7929
+    ],
+    "projecao_centroide_em_v1": [
+      -419.8682,
+      -322.7055
+    ],
+    "coordenadas_na_base_eigen": [
+      -529.5547,
+      114.4014
+    ]
+  },
+  "Q3": {
+    "n": 6,
+    "centroide": [
+      -479.5,
+      322.0333
+    ],
+    "covariancia": [
+      [
+        2366.92,
+        -1744.47
+      ],
+      [
+        -1744.47,
+        1292.5147
+      ]
+    ],
+    "traco": 3659.4347,
+    "determinante": 16103.2339,
+    "lambda1": 3655.0289,
+    "lambda2": 4.4058,
+    "variancia_explicada_v1_pct": 99.88,
+    "autovetor_v1": [
+      0.8045,
+      -0.594
+    ],
+    "autovetor_v2": [
+      0.594,
+      0.8045
+    ],
+    "projecao_centroide_em_v1": [
+      -464.1956,
+      342.7599
+    ],
+    "coordenadas_na_base_eigen": [
+      -577.0285,
+      -25.7647
+    ]
+  },
+  "Q4": {
+    "n": 6,
+    "centroide": [
+      536.2333,
+      301.85
+    ],
+    "covariancia": [
+      [
+        2678.6347,
+        1727.698
+      ],
+      [
+        1727.698,
+        1115.963
+      ]
+    ],
+    "traco": 3794.5977,
+    "determinante": 4316.7993,
+    "lambda1": 3793.4597,
+    "lambda2": 1.138,
+    "variancia_explicada_v1_pct": 99.97,
+    "autovetor_v1": [
+      0.8403,
+      0.5422
+    ],
+    "autovetor_v2": [
+      -0.5422,
+      0.8403
+    ],
+    "projecao_centroide_em_v1": [
+      516.1135,
+      333.0306
+    ],
+    "coordenadas_na_base_eigen": [
+      614.2333,
+      -37.1084
+    ]
+  }
+}

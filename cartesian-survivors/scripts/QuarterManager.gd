@@ -1,11 +1,16 @@
 extends Node
 
-const QUARTERS := ["Q1 — Funções", "Q2 — Limites", "Q3 — Derivadas", "Q4 — Integrais"]
+const QUARTERS := [
+	"Q1 — Vetores e Geometria Analítica",
+	"Q2 — Matrizes e Sistemas Lineares",
+	"Q3 — Transformações Lineares",
+	"Q4 — Autovalores e Autovetores"
+]
 const QUARTER_MATH_TYPES := {
-	0: "Funções (f(x), domínio, imagem, composição)",
-	1: "Limites (lim x→a, ∞, indeterminações)",
-	2: "Derivadas (definição, regras, aplicações)",
-	3: "Integrais (indefinida, definida, TFC)"
+	0: "Vetores (produto escalar, norma, projeção)",
+	1: "Matrizes (determinante, inversa, Ax=b)",
+	2: "Transformações Lineares (T(v)=Av, rotação, reflexão)",
+	3: "Autovalores e Autovetores (Av=λv, covariância)"
 }
 const QUARTER_XP_MULTIPLIERS := [1.0, 1.35, 1.75, 2.25]
 const QUARTER_DROP_MULTIPLIERS := [1.0, 1.25, 1.5, 1.8]

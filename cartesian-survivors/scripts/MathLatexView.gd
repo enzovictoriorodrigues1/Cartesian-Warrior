@@ -146,8 +146,10 @@ static func _parse_seq(s: String, start: int, stop_char: String) -> Dictionary:
 					nodes.append({"type": "text", "text": String(arg["text"])})
 				"left", "right":
 					pass
-				"sin", "cos", "tan", "ln", "log":
+				"sin", "cos", "tan", "ln", "log", "det":
 					nodes.append({"type": "text", "text": cmd_name})
+				"lambda":
+					nodes.append({"type": "text", "text": "λ"})
 				"to", "rightarrow":
 					nodes.append({"type": "text", "text": "→"})
 				"infty":

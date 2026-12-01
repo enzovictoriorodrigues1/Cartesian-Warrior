@@ -275,8 +275,8 @@ func _show_first_time_quarter_tutorial() -> void:
 		if GameState.quarter_tutorial_shown:
 			return
 		GameState.quarter_tutorial_shown = true
-	show_boss_banner("compass", "PLANO CARTESIANO — QUADRANTES",
-		"Você começa no Q1 (Funções). Derrote os chefes de setor a cada 4 min para liberar Q2 (4m), Q3 (8m) e Q4 (12m).",
+	show_boss_banner("compass", "PLANO CARTESIANO — ÁLGEBRA LINEAR",
+		"Você começa no Q1 (Vetores). Libere Q2 (Matrizes, 4m), Q3 (Transformações, 8m) e Q4 (Autovalores, 12m).",
 		Color("#58b6ff"))
 
 ## Painel de status exibido no lado esquerdo quando o jogo é pausado (Esc).

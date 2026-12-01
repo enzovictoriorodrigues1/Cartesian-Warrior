@@ -280,8 +280,16 @@ func _generate_station_problem(kind: String) -> void:
 		forced_idx = get_node("/root/GameState").pop_demo_problem(q_idx)
 		_demo_problem_id = forced_idx
 
-	# Map math type to challenge
+	# Map math type to challenge (Álgebra Linear e Geometria Analítica)
 	match math_type:
+		"Vetores (produto escalar, norma, projeção)":
+			_generate_vector_problem(forced_idx)
+		"Matrizes (determinante, inversa, Ax=b)":
+			_generate_matrix_problem(forced_idx)
+		"Transformações Lineares (T(v)=Av, rotação, reflexão)":
+			_generate_transform_problem(forced_idx)
+		"Autovalores e Autovetores (Av=λv, covariância)":
+			_generate_eigen_problem(forced_idx)
 		"Funções (f(x), domínio, imagem, composição)":
 			_generate_function_problem(forced_idx)
 		"Limites (lim x→a, ∞, indeterminações)":
@@ -292,6 +300,188 @@ func _generate_station_problem(kind: String) -> void:
 			_generate_integral_problem(forced_idx)
 		_:  # Fallback to original types
 			_generate_legacy_problem(kind)
+
+func _generate_vector_problem(forced_type: int = -1) -> void:
+	var problem_type := forced_type if forced_type >= 0 and forced_type <= 3 else randi_range(0, 3)
+	match problem_type:
+		0:  # Produto escalar u·v
+			title.text = "Vetores — Produto Escalar"
+			var ux := randi_range(-4, 4)
+			var uy := randi_range(-4, 4)
+			var vx := randi_range(-4, 4)
+			var vy := randi_range(-4, 4)
+			instructions.text = "Calcule o produto escalar u · v = ux·vx + uy·vy."
+			_set_equation("u = (%d, %d), \\quad v = (%d, %d) \\\\ u \\cdot v = ?" % [ux, uy, vx, vy])
+			solutions = [ux * vx + uy * vy]
+			graph.set_polynomial([float(uy) / (float(ux) if ux != 0 else 1.0), 0.0], float(ux))
+		1:  # Norma ao quadrado / norma inteira (tripla pitagórica)
+			title.text = "Vetores — Norma ||v||"
+			var triples := [[3, 4, 5], [6, 8, 10], [5, 12, 13]]
+			var t: Array = triples[randi_range(0, triples.size() - 1)]
+			var sx := -1 if randi_range(0, 1) == 0 else 1
+			var sy := -1 if randi_range(0, 1) == 0 else 1
+			var vx: int = int(t[0]) * sx
+			var vy: int = int(t[1]) * sy
+			instructions.text = "Calcule a norma euclidiana ||v|| = √(vx² + vy²)."
+			_set_equation("v = (%d, %d) \\\\ ||v|| = ?" % [vx, vy])
+			solutions = [int(t[2])]
+			graph.set_polynomial([float(vy) / float(vx), 0.0], float(vx))
+		2:  # Ortogonalidade (encontrar k para u ⊥ v)
+			title.text = "Vetores — Ortogonalidade"
+			var ux := randi_range(1, 4)
+			var uy := randi_range(1, 4)
+			var vx := randi_range(-3, 3)
+			if vx == 0:
+				vx = 2
+			# ux * (k * uy) + uy * vx = 0 → se v = (k, -ux), u·v = ux*k - uy*ux -> k = uy
+			instructions.text = "Encontre k para que u e v sejam ortogonais (u · v = 0)."
+			_set_equation("u = (%d, %d), \\quad v = (k, %d) \\\\ k = ?" % [ux, uy, -ux])
+			solutions = [uy]
+			graph.set_polynomial([float(uy) / float(ux), 0.0], float(ux))
+		3:  # Projeção ortogonal (componente escalar na direção de v = (1, 0) ou (3, 4))
+			title.text = "Vetores — Projeção Ortogonal"
+			var k := randi_range(1, 3)
+			var ux := 3 * k
+			var uy := 4 * k
+			var wx := randi_range(-3, 5)
+			var wy := randi_range(-3, 5)
+			# proj de w sobre v=(3,4): fator (w·v)/(v·v) = (3*wx+4*wy)/25; escolhemos w = c*(3,4) + d*(-4,3)
+			var c := randi_range(-2, 3)
+			var d := randi_range(-2, 2)
+			wx = 3 * c - 4 * d
+			wy = 4 * c + 3 * d
+			instructions.text = "Calcule a coordenada x da projeção ortogonal de w sobre v."
+			_set_equation("w = (%d, %d), \\quad v = (3, 4) \\\\ (\\operatorname{proj}_{v} w)_{x} = ?" % [wx, wy])
+			solutions = [3 * c]
+			graph.set_polynomial([4.0 / 3.0, 0.0], float(3 * c))
+
+func _generate_matrix_problem(forced_type: int = -1) -> void:
+	var problem_type := forced_type if forced_type >= 0 and forced_type <= 3 else randi_range(0, 3)
+	match problem_type:
+		0:  # Determinante 2x2
+			title.text = "Matrizes — Determinante 2×2"
+			var a := randi_range(-4, 5)
+			var b := randi_range(-4, 5)
+			var c := randi_range(-4, 5)
+			var d := randi_range(-4, 5)
+			instructions.text = "Calcule det(A) = a·d − b·c."
+			_set_equation("A = [%d, %d ; %d, %d] \\\\ \\det(A) = ?" % [a, b, c, d])
+			solutions = [a * d - b * c]
+			graph.set_polynomial([float(a), float(b)], float(c))
+		1:  # Traço de A
+			title.text = "Matrizes — Traço tr(A)"
+			var a := randi_range(-6, 6)
+			var b := randi_range(-6, 6)
+			var c := randi_range(-6, 6)
+			var d := randi_range(-6, 6)
+			instructions.text = "Calcule o traço da matriz: soma da diagonal principal."
+			_set_equation("A = [%d, %d ; %d, %d] \\\\ \\operatorname{tr}(A) = ?" % [a, b, c, d])
+			solutions = [a + d]
+			graph.set_polynomial([float(a), float(d)], 0.0)
+		2:  # Sistema linear Ax = b (2x2 com solução inteira)
+			title.text = "Sistemas Lineares — Ax = b"
+			var x_sol := randi_range(-3, 4)
+			var y_sol := randi_range(-3, 4)
+			var a11 := randi_range(1, 3)
+			var a12 := randi_range(1, 3)
+			var a21 := randi_range(1, 3)
+			var a22 := -a12
+			var b1 := a11 * x_sol + a12 * y_sol
+			var b2 := a21 * x_sol + a22 * y_sol
+			instructions.text = "Resolva o sistema Ax = b e informe o valor de x."
+			_set_equation("%dx + %dy = %d \\\\ %dx − %dy = %d" % [a11, a12, b1, a21, absi(a22), b2])
+			solutions = [x_sol]
+			graph.set_polynomial([float(-a11) / float(a12), float(b1) / float(a12)], float(x_sol))
+		3:  # Multiplicação matriz-vetor Av
+			title.text = "Matrizes — Produto A·v"
+			var a := randi_range(-3, 3)
+			var b := randi_range(-3, 3)
+			var c := randi_range(-3, 3)
+			var d := randi_range(-3, 3)
+			var vx := randi_range(-3, 3)
+			var vy := randi_range(-3, 3)
+			instructions.text = "Calcule a primeira coordenada de A·v."
+			_set_equation("A = [%d, %d ; %d, %d], \\quad v = (%d, %d) \\\\ (A \\cdot v)_{1} = ?" % [a, b, c, d, vx, vy])
+			solutions = [a * vx + b * vy]
+			graph.set_polynomial([float(a), float(b)], float(vx))
+
+func _generate_transform_problem(forced_type: int = -1) -> void:
+	var problem_type := forced_type if forced_type >= 0 and forced_type <= 3 else randi_range(0, 3)
+	match problem_type:
+		0:  # Rotação de 90 graus: (x, y) -> (-y, x)
+			title.text = "Transformações — Rotação 90°"
+			var vx := randi_range(-5, 5)
+			var vy := randi_range(-5, 5)
+			instructions.text = "Aplique R(90°) = [0, -1; 1, 0] em v e informe a coordenada x'."
+			_set_equation("T(x, y) = (-y, x), \\quad v = (%d, %d) \\\\ x' = ?" % [vx, vy])
+			solutions = [-vy]
+			graph.set_polynomial([1.0, 0.0], float(-vy))
+		1:  # Reflexão no eixo x: (x, y) -> (x, -y) ou na reta y=x: (y, x)
+			title.text = "Transformações — Reflexão"
+			var vx := randi_range(-5, 5)
+			var vy := randi_range(-5, 5)
+			instructions.text = "Aplique a reflexão no eixo x: T(x, y) = (x, -y). Informe y'."
+			_set_equation("T(x, y) = (x, -y), \\quad v = (%d, %d) \\\\ y' = ?" % [vx, vy])
+			solutions = [-vy]
+			graph.set_polynomial([-1.0, 0.0], float(vx))
+		2:  # Escala e área (det(T))
+			title.text = "Transformações — Escala e Área"
+			var sx := randi_range(2, 5)
+			var sy := randi_range(2, 4)
+			var area0 := randi_range(2, 6)
+			instructions.text = "Uma área de %d u² sofre T(x, y) = (%dx, %dy). Qual a nova área?" % [area0, sx, sy]
+			_set_equation("A = [%d, 0 ; 0, %d] \\\\ \\text{Área'} = |\\det(A)| \\cdot %d = ?" % [sx, sy, area0])
+			solutions = [sx * sy * area0]
+			graph.set_polynomial([float(sy) / float(sx), 0.0], float(sx))
+		3:  # Cisalhamento (shear)
+			title.text = "Transformações — Cisalhamento"
+			var k := randi_range(1, 4)
+			var vx := randi_range(-4, 4)
+			var vy := randi_range(-4, 4)
+			instructions.text = "Aplique o cisalhamento T(x, y) = (x + %dy, y). Informe x'." % k
+			_set_equation("T(x, y) = (x + %dy, y), \\quad v = (%d, %d) \\\\ x' = ?" % [k, vx, vy])
+			solutions = [vx + k * vy]
+			graph.set_polynomial([1.0, float(k)], float(vx))
+
+func _generate_eigen_problem(forced_type: int = -1) -> void:
+	var problem_type := forced_type if forced_type >= 0 and forced_type <= 3 else randi_range(0, 3)
+	match problem_type:
+		0:  # Autovalor maior de matriz diagonal
+			title.text = "Autovalores — Matriz Diagonal"
+			var l1 := randi_range(1, 5)
+			var l2 := l1 + randi_range(1, 4)
+			instructions.text = "Determine o maior autovalor λ₁ da matriz diagonal A."
+			_set_equation("A = [%d, 0 ; 0, %d] \\\\ \\lambda_{1} = ?" % [l1, l2])
+			solutions = [l2]
+			graph.set_polynomial([1.0, -float(l1 + l2), float(l1 * l2)], float(l2))
+		1:  # Autovalor de matriz triangular (A = [a, b; 0, d])
+			title.text = "Autovalores — Matriz Triangular"
+			var l1 := randi_range(-3, 2)
+			var l2 := randi_range(3, 7)
+			var b := randi_range(1, 5)
+			instructions.text = "Determine o maior autovalor λ₁ da matriz triangular superior A."
+			_set_equation("A = [%d, %d ; 0, %d] \\\\ \\lambda_{1} = ?" % [l1, b, l2])
+			solutions = [l2]
+			graph.set_polynomial([1.0, -float(l1 + l2), float(l1 * l2)], float(l2))
+		2:  # Polinômio característico: soma dos autovalores = tr(A)
+			title.text = "Autovalores — Traço e Soma"
+			var l1 := randi_range(1, 5)
+			var l2 := randi_range(2, 6)
+			var c := randi_range(1, 3)
+			# A = [l1, c; 0, l2] -> soma = l1 + l2
+			instructions.text = "Pelo polinômio característico, calcule a soma λ₁ + λ₂ = tr(A)."
+			_set_equation("A = [%d, %d ; 0, %d] \\\\ \\lambda_{1} + \\lambda_{2} = ?" % [l1, c, l2])
+			solutions = [l1 + l2]
+			graph.set_polynomial([1.0, -float(l1 + l2), float(l1 * l2)], float(l1 + l2))
+		3:  # Verificar Av = λv (encontrar λ)
+			title.text = "Autovetores — Equação Av = λv"
+			var lam := randi_range(2, 6)
+			var vx := randi_range(1, 3)
+			var vy := randi_range(1, 3)
+			instructions.text = "Sabendo que A·v = λ·v, encontre o autovalor λ."
+			_set_equation("A \\cdot (%d, %d) = (%d, %d) \\\\ \\lambda = ?" % [vx, vy, lam * vx, lam * vy])
+			solutions = [lam]
+			graph.set_polynomial([float(lam), 0.0], float(vx))
 
 # --- Helpers de formatação matemática -------------------------------------
 

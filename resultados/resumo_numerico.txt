@@ -1,0 +1,34 @@
+RESUMO NUMÉRICO — ÁLGEBRA LINEAR E GEOMETRIA ANALÍTICA (CARTESIAN SURVIVORS)
+==============================================================================
+
+[Q1] n=6 | Centroide μ = [461.2, -207.8833]
+  Matriz de Covariância Σ = [[3169.532, -2233.332], [-2233.332, 1581.0817]]
+  tr(Σ) = 4750.6137 | det(Σ) = 23517.1149
+  Autovalores: λ1 = 4745.6582 (99.9% da variância), λ2 = 4.9555
+  Autovetor dominante v1 = [0.817, -0.5766] | Ortogonal v2 = [0.5766, 0.817]
+  Projeção ortogonal proj_v1(μ) = [405.7996, -286.3844]
+  Sistema Ax=μ na base {v1, v2}: c = [496.6783, 96.0813]
+
+[Q2] n=6 | Centroide μ = [-489.5833, -232.0]
+  Matriz de Covariância Σ = [[2825.1097, 2164.298], [2164.298, 1672.62]]
+  tr(Σ) = 4497.7297 | det(Σ) = 41149.0979
+  Autovalores: λ1 = 4488.5621 (99.8% da variância), λ2 = 9.1675
+  Autovetor dominante v1 = [0.7929, 0.6094] | Ortogonal v2 = [-0.6094, 0.7929]
+  Projeção ortogonal proj_v1(μ) = [-419.8682, -322.7055]
+  Sistema Ax=μ na base {v1, v2}: c = [-529.5547, 114.4014]
+
+[Q3] n=6 | Centroide μ = [-479.5, 322.0333]
+  Matriz de Covariância Σ = [[2366.92, -1744.47], [-1744.47, 1292.5147]]
+  tr(Σ) = 3659.4347 | det(Σ) = 16103.2339
+  Autovalores: λ1 = 3655.0289 (99.88% da variância), λ2 = 4.4058
+  Autovetor dominante v1 = [0.8045, -0.594] | Ortogonal v2 = [0.594, 0.8045]
+  Projeção ortogonal proj_v1(μ) = [-464.1956, 342.7599]
+  Sistema Ax=μ na base {v1, v2}: c = [-577.0285, -25.7647]
+
+[Q4] n=6 | Centroide μ = [536.2333, 301.85]
+  Matriz de Covariância Σ = [[2678.6347, 1727.698], [1727.698, 1115.963]]
+  tr(Σ) = 3794.5977 | det(Σ) = 4316.7993
+  Autovalores: λ1 = 3793.4597 (99.97% da variância), λ2 = 1.138
+  Autovetor dominante v1 = [0.8403, 0.5422] | Ortogonal v2 = [-0.5422, 0.8403]
+  Projeção ortogonal proj_v1(μ) = [516.1135, 333.0306]
+  Sistema Ax=μ na base {v1, v2}: c = [614.2333, -37.1084]
