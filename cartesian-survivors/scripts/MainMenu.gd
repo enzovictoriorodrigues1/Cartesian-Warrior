@@ -84,14 +84,32 @@ func _show_home() -> void:
 	screen_title.text = Icons.with("compass", "CARTESIAN SURVIVORS")
 	_add_subtitle("Sobreviva ao caos do plano cartesiano.\n%s" % Icons.with("book-open", "“Penso, logo existo.” — René Descartes"))
 	_add_menu_button(Icons.with("play", "Jogar"), func():
-		if has_node("/root/GameState"):
-			get_node("/root/GameState").demo_mode = false
-		_show_character_select()
+		_show_difficulty_select()
 	, Color(0.12, 0.62, 0.45))
 	_add_menu_button(Icons.with("graduation-cap", "Modo Demonstração"), _show_demo_selector, Color(0.50, 0.30, 0.68))
 	_add_menu_button(Icons.with("brain", "Upgrades"), _show_upgrades, Color(0.19, 0.37, 0.67))
 	_add_menu_button(Icons.with("settings", "Opções"), _show_options, Color(0.34, 0.36, 0.48))
 	_add_menu_button(Icons.with("log-out", "Sair"), _exit_game, Color(0.62, 0.22, 0.25))
+
+func _show_difficulty_select() -> void:
+	_show_panel("Escolha a dificuldade")
+	_add_subtitle("Pocket: 5 exercícios guiados por módulo. Normal: desafio completo.")
+	_add_menu_button("Pocket — aprender jogando", func():
+		var gs := get_node_or_null("/root/GameState")
+		if gs:
+			gs.pocket_mode = true
+			gs.demo_mode = true
+			gs.reset_demo_queues({0: [4, 5, 6, 7, 8], 1: [0, 1, 2, 3, 0], 2: [0, 1, 2, 3, 4], 3: [0, 1, 2, 3, 4]})
+		_show_character_select()
+	, Color(0.14, 0.55, 0.48))
+	_add_menu_button("Normal — desafio completo", func():
+		var gs := get_node_or_null("/root/GameState")
+		if gs:
+			gs.pocket_mode = false
+			gs.demo_mode = false
+		_show_character_select()
+	, Color(0.20, 0.37, 0.65))
+	_add_menu_button("Voltar", _show_home, Color(0.34, 0.36, 0.48))
 
 func _show_character_select() -> void:
 	menu_layer.hide()
@@ -308,7 +326,7 @@ func _show_demo_selector() -> void:
 	root_vbox.add_child(heading)
 
 	var sub := Label.new()
-	sub.text = "Resolva 1 de cada exercício marcado por quadrante para liberar o próximo setor e invocar o chefe. Vença ao concluir todas as integrais (jogo mais fácil)."
+	sub.text = "Cinco totens fixos por quadrante. Resolva as cinco contas, derrote o chefe e avance. A partida é assistida; você escolhe as respostas."
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	sub.add_theme_font_size_override("font_size", 15)

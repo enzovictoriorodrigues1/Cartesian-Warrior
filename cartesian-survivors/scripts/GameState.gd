@@ -4,16 +4,25 @@ var selected_character: String = "p1"
 var quarter_tutorial_shown: bool = false
 var how_to_play_shown: bool = false
 var demo_mode: bool = false
+var pocket_mode: bool = false
 var demo_selected_config: Dictionary = {}
 var demo_queues: Dictionary = {}
 var demo_boss_spawned: Array[bool] = [false, false, false, false]
+var demo_pending_next_quarter: int = -1
 
 func reset_demo_queues(selected: Dictionary) -> void:
 	demo_queues.clear()
+	demo_pending_next_quarter = -1
+	var defaults := {0: [4, 5, 6, 7, 8], 1: [0, 1, 2, 3, 0], 2: [0, 1, 2, 3, 4], 3: [0, 1, 2, 3, 4]}
 	for q in range(4):
 		var arr: Array[int] = []
 		for item in selected.get(q, []):
 			arr.append(int(item))
+		for item in defaults[q]:
+			if arr.size() >= 5:
+				break
+			arr.append(int(item))
+		arr.resize(5)
 		demo_queues[q] = arr
 	demo_boss_spawned = [false, false, false, false]
 

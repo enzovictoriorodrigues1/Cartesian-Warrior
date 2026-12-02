@@ -46,10 +46,19 @@ func _ready() -> void:
 	rng.randomize()
 	if not QuarterManager.quarter_unlocked.is_connected(_on_quarter_unlocked):
 		QuarterManager.quarter_unlocked.connect(_on_quarter_unlocked)
-	for kind in STATION_POSITIONS:
-		for point in STATION_POSITIONS[kind]:
-			var station := _place_interaction(STATION_TEXTURE, point, "math_stations")
-			station.set_meta("challenge_kind", kind)
+	var is_demo: bool = has_node("/root/GameState") and get_node("/root/GameState").demo_mode
+	if is_demo:
+		for quarter_idx in range(4):
+			var sx := 1.0 if quarter_idx == 0 or quarter_idx == 3 else -1.0
+			var sy := -1.0 if quarter_idx == 0 or quarter_idx == 1 else 1.0
+			for offset in [Vector2(360, 360), Vector2(1050, 420), Vector2(650, 1050), Vector2(1500, 900), Vector2(1050, 1650)]:
+				var station := _place_interaction(STATION_TEXTURE, Vector2(sx * offset.x, sy * offset.y), "math_stations")
+				station.set_meta("challenge_kind", QUARTER_KINDS[quarter_idx])
+	else:
+		for kind in STATION_POSITIONS:
+			for point in STATION_POSITIONS[kind]:
+				var station := _place_interaction(STATION_TEXTURE, point, "math_stations")
+				station.set_meta("challenge_kind", kind)
 
 	prompt = Label.new()
 	prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -66,6 +75,8 @@ func spawn_miniboss_chest(point: Vector2) -> void:
 	_place_interaction(CLOSED_TEXTURE, to_local(point), "chests")
 
 func _on_quarter_unlocked(quarter_index: int) -> void:
+	if has_node("/root/GameState") and get_node("/root/GameState").demo_mode:
+		return
 	var sign_x := 1.0 if (quarter_index == 0 or quarter_index == 3) else -1.0
 	var sign_y := -1.0 if (quarter_index == 0 or quarter_index == 1) else 1.0
 	var welcome_pos := Vector2(sign_x * 460.0, sign_y * 460.0)
@@ -90,19 +101,15 @@ func _place_interaction(texture: Texture2D, point: Vector2, group: StringName) -
 func _process(delta: float) -> void:
 	if not get_tree().paused:
 		var is_demo: bool = has_node("/root/GameState") and bool(get_node("/root/GameState").demo_mode)
-		if is_demo and is_instance_valid(player):
-			var q_idx := QuarterManager.get_quarter_index_at(player.global_position)
-			if get_node("/root/GameState").has_demo_problems(q_idx) and not _has_station_in_quarter(q_idx):
-				_station_spawn_timer += delta
-				if _station_spawn_timer >= 1.0:
-					_station_spawn_timer = 0.0
-					_spawn_station_in_player_quarter()
-		else:
+		if not is_demo:
 			_station_spawn_timer += delta
 			if _station_spawn_timer >= STATION_SPAWN_INTERVAL:
 				_station_spawn_timer = 0.0
 				_spawn_station_in_player_quarter()
 	var target := _find_nearest()
+	if target and target.is_in_group("math_stations") and has_node("/root/GameState") and get_node("/root/GameState").demo_mode and get_node("/root/GameState").has_demo_problems(QuarterManager.get_quarter_index_at(target.global_position)):
+		_open_nearest()
+		return
 	prompt.visible = is_instance_valid(target)
 	if target:
 		prompt.text = "E  Resolver desafio" if target.is_in_group("math_stations") else "E  Abrir baú"
@@ -116,6 +123,8 @@ func _has_station_in_quarter(quarter_idx: int) -> bool:
 
 func _spawn_station_in_player_quarter() -> void:
 	if not is_instance_valid(player):
+		return
+	if has_node("/root/GameState") and get_node("/root/GameState").demo_mode and not get_node("/root/GameState").has_demo_problems(QuarterManager.get_quarter_index_at(player.global_position)):
 		return
 	if get_tree().get_nodes_in_group("math_stations").size() >= MAX_ACTIVE_STATIONS:
 		return

@@ -13,6 +13,8 @@ var equation_view: Control
 var answer: LineEdit
 var feedback: Label
 var action_button: Button
+var choice_grid: GridContainer
+var keypad_grid: GridContainer
 var manager: WeaponManager
 var target: Sprite2D
 var title: Label
@@ -109,6 +111,11 @@ func _ready() -> void:
 	answer.max_length = 24
 	answer.text_submitted.connect(_submit)
 	left_vbox.add_child(answer)
+	choice_grid = GridContainer.new()
+	choice_grid.columns = 2
+	choice_grid.add_theme_constant_override("h_separation", 8)
+	choice_grid.add_theme_constant_override("v_separation", 8)
+	left_vbox.add_child(choice_grid)
 	_create_math_keypad(left_vbox)
 	feedback = _label("", 17)
 	feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -165,6 +172,7 @@ func _create_math_keypad(parent: VBoxContainer) -> void:
 
 	var grid := GridContainer.new()
 	grid.name = "MathKeypad"
+	keypad_grid = grid
 	grid.columns = 6
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)
@@ -243,6 +251,8 @@ func start_station(kind: String, station: Sprite2D, reward: Callable) -> void:
 	_open(_rules_text("Acertar concede 1 ponto de habilidade."))
 
 func _rules_text(reward_text: String) -> String:
+	if has_node("/root/GameState") and get_node("/root/GameState").demo_mode:
+		return "Escolha uma das quatro alternativas. Responda para avançar; erros permitem tentar novamente.\n%s" % reward_text
 	return "O 1º erro custa %d de vida e aumenta +%d a cada erro. Você tem %d tentativas; errar todas deixa você com 1 de vida.\n%s" % [
 		int(round(BalanceConfig.math_error_hp_cost)), int(round(BalanceConfig.math_error_hp_step)), _attempts_available(), reward_text]
 
@@ -257,10 +267,48 @@ func _open(reward_text: String) -> void:
 	answer.clear()
 	answer.editable = true
 	action_button.text = Icons.with("check", "Responder")
+	_setup_choices()
+	action_button.visible = not choice_grid.visible
 	_paused_before_open = get_tree().paused
 	get_tree().paused = true
 	show()
-	answer.grab_focus()
+	if choice_grid.visible and choice_grid.get_child_count() > 0:
+		choice_grid.get_child(0).grab_focus()
+	else:
+		answer.grab_focus()
+
+func _setup_choices() -> void:
+	for child in choice_grid.get_children():
+		child.queue_free()
+	var gs := get_node_or_null("/root/GameState")
+	choice_grid.visible = gs != null and (gs.demo_mode or gs.pocket_mode)
+	answer.visible = not choice_grid.visible
+	keypad_grid.visible = not choice_grid.visible
+	if not choice_grid.visible or solutions.is_empty():
+		return
+	var correct := str(solutions[0])
+	var choices: Array[String] = [correct]
+	var numeric := correct.to_float() if correct.is_valid_float() else NAN
+	if not is_nan(numeric):
+		for offset in [1, -1, 2, -2, 3]:
+			var candidate := str(int(numeric) + offset) if is_equal_approx(numeric, roundf(numeric)) else "%.2f" % (numeric + offset)
+			if not choices.has(candidate):
+				choices.append(candidate)
+			if choices.size() == 4:
+				break
+	else:
+		for candidate in ["0", "1", "2", "não existe", "x", "ℝ"]:
+			if not choices.has(candidate):
+				choices.append(candidate)
+			if choices.size() == 4:
+				break
+	choices.shuffle()
+	for choice in choices:
+		var button := Button.new()
+		button.text = choice
+		button.custom_minimum_size = Vector2(220, 48)
+		button.pressed.connect(func(): _submit(choice))
+		choice_grid.add_child(button)
 
 func _generate_station_problem(kind: String) -> void:
 	# Get current quarter's math type
@@ -292,6 +340,8 @@ func _generate_station_problem(kind: String) -> void:
 			_generate_integral_problem(forced_idx)
 		_:  # Fallback to original types
 			_generate_legacy_problem(kind)
+	if has_node("/root/GameState") and get_node("/root/GameState").pocket_mode:
+		instructions.text += "\nDICA POCKET: observe o gráfico e escolha entre as quatro respostas. Pode tentar novamente."
 
 # --- Helpers de formatação matemática -------------------------------------
 
@@ -1057,10 +1107,17 @@ func _submit(text: String) -> void:
 			feedback.text = "Resposta certa! +%d Conhecimento e bônus do quadrante Q%d." % [knowledge_reward, quarter_idx + 1]
 		answer.editable = false
 		action_button.text = Icons.with("arrow-right", "Continuar")
+		action_button.show()
+		choice_grid.hide()
 		action_button.grab_focus()
 		return
 
 	var hp_before := _current_hp()
+	if has_node("/root/GameState") and get_node("/root/GameState").demo_mode:
+		feedback.text = "Tente outra alternativa. Observe o gráfico e a regra acima."
+		answer.clear()
+		answer.grab_focus()
+		return
 	var final_attempt := hp_before - _current_error_cost() <= 1.0
 	var lost := _apply_error_penalty()
 	feedback.add_theme_color_override("font_color", Color("#ff8a8a"))
@@ -1105,14 +1162,19 @@ func _continue() -> void:
 	if was_correct and _demo_quarter >= 0 and has_node("/root/GameState"):
 		var gs := get_node("/root/GameState")
 		if gs.demo_mode and not gs.has_demo_problems(_demo_quarter):
+			for leftover in get_tree().get_nodes_in_group("math_stations"):
+				if leftover is Node2D and QuarterManager.get_quarter_index_at(leftover.global_position) == _demo_quarter:
+					leftover.remove_from_group("map_interactables")
+					leftover.remove_from_group("math_stations")
+					leftover.queue_free()
 			var ui := get_tree().get_first_node_in_group("ui")
 			var next_q: int = int(gs.get_next_demo_quarter(_demo_quarter))
 			if next_q < 0:
-				if ui and ui.has_method("show_victory"):
-					ui.show_victory()
+				var final_spawner := get_tree().get_first_node_in_group("enemy_spawner")
+				if final_spawner and final_spawner.has_method("spawn_pocket_final_boss"):
+					final_spawner.spawn_pocket_final_boss()
 			else:
-				while QuarterManager.unlocked_quarters <= next_q:
-					QuarterManager.unlock_next_quarter()
+				gs.demo_pending_next_quarter = next_q
 				if not gs.demo_boss_spawned[_demo_quarter]:
 					gs.demo_boss_spawned[_demo_quarter] = true
 					var spawner := get_tree().get_first_node_in_group("enemy_spawner")
@@ -1120,7 +1182,7 @@ func _continue() -> void:
 						spawner.spawn_demo_sector_boss(_demo_quarter)
 				if ui and ui.has_method("show_boss_banner"):
 					ui.show_boss_banner("shield-check", "Q%d COMPLETO!" % (_demo_quarter + 1),
-						"Chefe do setor apareceu e Q%d foi liberado!" % (next_q + 1),
+						"Derrote o chefe para liberar Q%d!" % (next_q + 1),
 						Color("#6bc56a"))
 	_demo_quarter = -1
 	_demo_problem_id = -1

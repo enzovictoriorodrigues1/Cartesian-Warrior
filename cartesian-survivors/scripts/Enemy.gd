@@ -299,7 +299,19 @@ func _die_deferred() -> void:
 			ui.show_victory()
 	elif sector_boss:
 		# Apenas chefes de setor liberam quadrante e dão baú.
-		QuarterManager.on_miniboss_killed(survival_time)
+		var demo_state := get_node_or_null("/root/GameState")
+		if demo_state and demo_state.demo_mode and demo_state.demo_pending_next_quarter >= 0:
+			var next_q: int = demo_state.demo_pending_next_quarter
+			demo_state.demo_pending_next_quarter = -1
+			while QuarterManager.unlocked_quarters <= next_q:
+				QuarterManager.unlock_next_quarter()
+			var demo_player := get_tree().get_first_node_in_group("player") as Node2D
+			if demo_player:
+				var sx := 1.0 if next_q == 0 or next_q == 3 else -1.0
+				var sy := -1.0 if next_q == 0 or next_q == 1 else 1.0
+				demo_player.global_position = Vector2(sx * 360.0, sy * 360.0)
+		else:
+			QuarterManager.on_miniboss_killed(survival_time)
 		if ui and ui.has_method("notify_sector_boss_defeated"):
 			ui.notify_sector_boss_defeated(variant)
 		var chest_manager := get_tree().get_first_node_in_group("map_chest_manager")

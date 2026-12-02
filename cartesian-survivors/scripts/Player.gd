@@ -193,7 +193,6 @@ func _physics_process(delta: float) -> void:
 		if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN): input_vector.y += 1.0
 		if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT): input_vector.x -= 1.0
 		if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT): input_vector.x += 1.0
-
 	input_vector = input_vector.normalized()
 	var bonus_speed: float = weapon_manager.get_movement_bonus() if weapon_manager else 0.0
 	velocity = input_vector * (move_speed * BalanceConfig.player_move_speed_multiplier + bonus_speed)
@@ -242,7 +241,8 @@ func _physics_process(delta: float) -> void:
 func take_damage(amount: float) -> void:
 	if is_dead:
 		return
-	current_hp = max(0.0, current_hp - amount)
+	var minimum_hp := 1.0 if has_node("/root/GameState") and get_node("/root/GameState").demo_mode else 0.0
+	current_hp = max(minimum_hp, current_hp - amount)
 	hp_changed.emit(current_hp, max_hp)
 	if current_hp <= 0:
 		die()

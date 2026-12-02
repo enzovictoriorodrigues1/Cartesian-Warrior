@@ -30,6 +30,8 @@ var active_boss: Node = null
 
 func _ready() -> void:
 	add_to_group("enemy_spawner")
+	if has_node("/root/GameState") and get_node("/root/GameState").demo_mode:
+		spawn_radius = 620.0
 	quarter_boss_spawned.resize(quarter_boss_schedule.size())
 	quarter_boss_spawned.fill(false)
 	next_miniboss_time = _roll_miniboss_interval()
@@ -72,7 +74,7 @@ func _process(delta: float) -> void:
 	if shop:
 		interval *= shop.get_spawn_rate_multiplier()
 	if is_demo:
-		interval *= 2.2
+		interval *= 0.65
 	interval = maxf(0.15, interval)
 	if spawn_timer >= interval:
 		spawn_timer = 0.0
@@ -133,6 +135,10 @@ func _spawn_boss() -> Node:
 func spawn_demo_sector_boss(quarter_index: int) -> void:
 	_spawn_quarter_boss(quarter_index)
 
+func spawn_pocket_final_boss() -> void:
+	if not is_instance_valid(active_boss):
+		active_boss = _spawn_boss()
+
 func _spawn_quarter_boss(quarter_index: int) -> Node:
 	var variant := "quarter_%d" % (quarter_index + 1)
 	var enemy := _spawn_enemy(variant, true)  # Quarter bosses are minibosses (is_miniboss = true)
@@ -157,10 +163,11 @@ func _spawn_enemy(variant: String, miniboss: bool = false, boss: bool = false) -
 
 func spawn_spawn_wave() -> void:
 	if not enemy_scene or not is_instance_valid(player): return
+	var is_demo: bool = has_node("/root/GameState") and get_node("/root/GameState").demo_mode
 	var active_count := get_tree().get_nodes_in_group("enemies").size()
-	var available := BalanceConfig.max_active_enemies - active_count
+	var available := (65 if is_demo else BalanceConfig.max_active_enemies) - active_count
 	if available <= 0: return
-	var count := mini(available, clampi(1 + int(elapsed_time / BalanceConfig.spawn_wave_growth_seconds), 1, BalanceConfig.spawn_wave_max_count))
+	var count := mini(available, clampi((3 if is_demo else 1) + int(elapsed_time / BalanceConfig.spawn_wave_growth_seconds), 1, (8 if is_demo else BalanceConfig.spawn_wave_max_count)))
 	for i in range(count):
 		_spawn_enemy(_random_variant())
 

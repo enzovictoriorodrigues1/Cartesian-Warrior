@@ -16,8 +16,16 @@ func _ready() -> void:
 	var quarter_label: Label
 	quarter_label = Label.new()
 	quarter_label.name = "QuarterLabel"
-	quarter_label.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	quarter_label.add_theme_font_size_override("font_size", 12)
+	quarter_label.position = Vector2(0.0, MAP_SIZE.y + 8.0)
+	quarter_label.size = Vector2(MAP_SIZE.x, 30.0)
+	quarter_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	quarter_label.add_theme_font_size_override("font_size", 18)
+	var bold_font := FontVariation.new()
+	bold_font.base_font = preload("res://assets/Fonts/JetBrainsMono-Regular.ttf")
+	bold_font.variation_embolden = 0.8
+	quarter_label.add_theme_font_override("font", bold_font)
+	quarter_label.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.05))
+	quarter_label.add_theme_constant_override("outline_size", 5)
 	add_child(quarter_label)
 
 	mouse_filter = Control.MOUSE_FILTER_IGNORE

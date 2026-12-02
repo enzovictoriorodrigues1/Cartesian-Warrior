@@ -92,6 +92,7 @@ func _ready() -> void:
 	theme = Icons.ui_theme
 	_load_ability_icons()
 	_apply_icon_labels()
+	quarter_label.hide()
 	if pause_panel:
 		pause_panel.hide()
 	if resume_button:
